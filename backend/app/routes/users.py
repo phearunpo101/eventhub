@@ -23,3 +23,4 @@ def update_current_user(
 ) -> UserResponse:
     updated = auth_service.update_user_profile(db, current_user, payload)
     return UserResponse.model_validate(updated)
+

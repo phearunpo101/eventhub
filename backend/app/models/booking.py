@@ -38,3 +38,4 @@ class Booking(Base):
 
     user = relationship("User", back_populates="bookings")
     event = relationship("Event", back_populates="bookings")
+

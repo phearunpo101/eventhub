@@ -106,3 +106,4 @@ def downgrade() -> None:
     op.drop_table("users")
     sa.Enum(name="booking_status").drop(op.get_bind(), checkfirst=True)
     sa.Enum(name="user_role").drop(op.get_bind(), checkfirst=True)
+

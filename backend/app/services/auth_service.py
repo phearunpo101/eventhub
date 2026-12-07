@@ -68,3 +68,4 @@ def update_user_profile(db: Session, current_user: User, payload: UserUpdate) ->
     db.commit()
     db.refresh(current_user)
     return current_user
+

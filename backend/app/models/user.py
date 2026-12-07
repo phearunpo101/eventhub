@@ -31,3 +31,4 @@ class User(Base):
 
     organized_events = relationship("Event", back_populates="organizer", cascade="all, delete-orphan")
     bookings = relationship("Booking", back_populates="user", cascade="all, delete-orphan")
+

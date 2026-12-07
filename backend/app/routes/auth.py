@@ -16,3 +16,4 @@ def register(payload: UserRegister, db: Session = Depends(get_db)) -> AuthRespon
 @router.post("/login", response_model=AuthResponse)
 def login(payload: UserLogin, db: Session = Depends(get_db)) -> AuthResponse:
     return auth_service.login_user(db, payload)
+

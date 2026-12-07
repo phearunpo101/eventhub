@@ -38,3 +38,4 @@ export function getErrorMessage(error: unknown, fallback = 'Something went wrong
   }
   return fallback;
 }
+
