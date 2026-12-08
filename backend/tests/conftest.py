@@ -35,3 +35,19 @@ def client(db_session: Session) -> Generator[TestClient, None, None]:
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+
+
+def register_and_get_headers(
+    client: TestClient,
+    name: str,
+    email: str,
+    password: str = "Password123!",
+    role: str = "attendee",
+) -> dict[str, str]:
+    res = client.post(
+        "/register",
+        json={"name": name, "email": email, "password": password, "role": role},
+    )
+    assert res.status_code == 201, res.text
+    token = res.json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}

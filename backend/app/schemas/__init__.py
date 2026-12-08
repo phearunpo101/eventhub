@@ -1,3 +1,10 @@
+from app.schemas.event import (
+    EventCreate,
+    EventResponse,
+    EventUpdate,
+    OrganizerSummary,
+    PaginatedEventsResponse,
+)
 from app.schemas.user import AuthResponse, UserLogin, UserRegister, UserResponse, UserUpdate
 
 __all__ = [
@@ -6,4 +13,9 @@ __all__ = [
     "UserUpdate",
     "UserResponse",
     "AuthResponse",
+    "OrganizerSummary",
+    "EventCreate",
+    "EventUpdate",
+    "EventResponse",
+    "PaginatedEventsResponse",
 ]

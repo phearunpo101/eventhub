@@ -1,0 +1,73 @@
+from fastapi import APIRouter, Depends, Query, Response, status
+from sqlalchemy.orm import Session
+
+from app.authentication.dependencies import require_organizer
+from app.database.session import get_db
+from app.models.user import User
+from app.schemas.event import EventCreate, EventResponse, EventUpdate, PaginatedEventsResponse
+from app.services import event_service
+from app.utilities.constants import EVENT_CATEGORIES
+
+router = APIRouter(prefix="/events", tags=["Events"])
+
+
+@router.get("/categories", response_model=list[str])
+def get_categories() -> list[str]:
+    return EVENT_CATEGORIES
+
+
+@router.get("", response_model=PaginatedEventsResponse)
+def list_events(
+    search: str | None = Query(default=None, description="Search by title, category, or location"),
+    category: str | None = Query(default=None, description="Filter by category"),
+    location: str | None = Query(default=None, description="Filter by location"),
+    organizer_id: int | None = Query(default=None, description="Filter by organizer ID"),
+    upcoming_only: bool = Query(default=False, description="Only return upcoming events"),
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=9, ge=1, le=50),
+    db: Session = Depends(get_db),
+) -> PaginatedEventsResponse:
+    return event_service.list_events(
+        db=db,
+        search=search,
+        category=category,
+        location=location,
+        organizer_id=organizer_id,
+        upcoming_only=upcoming_only,
+        page=page,
+        limit=limit,
+    )
+
+
+@router.get("/{event_id}", response_model=EventResponse)
+def get_event(event_id: int, db: Session = Depends(get_db)) -> EventResponse:
+    return event_service.get_event_detail(db, event_id)
+
+
+@router.post("", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
+def create_event(
+    payload: EventCreate,
+    organizer: User = Depends(require_organizer),
+    db: Session = Depends(get_db),
+) -> EventResponse:
+    return event_service.create_event(db, organizer, payload)
+
+
+@router.put("/{event_id}", response_model=EventResponse)
+def update_event(
+    event_id: int,
+    payload: EventUpdate,
+    organizer: User = Depends(require_organizer),
+    db: Session = Depends(get_db),
+) -> EventResponse:
+    return event_service.update_event(db, event_id, organizer, payload)
+
+
+@router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_event(
+    event_id: int,
+    organizer: User = Depends(require_organizer),
+    db: Session = Depends(get_db),
+) -> Response:
+    event_service.delete_event(db, event_id, organizer)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

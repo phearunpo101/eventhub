@@ -1,0 +1,195 @@
+from datetime import date
+import math
+
+from fastapi import HTTPException, status
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session, joinedload
+
+from app.models.booking import Booking, BookingStatus
+from app.models.event import Event
+from app.models.user import User
+from app.schemas.event import (
+    EventCreate,
+    EventResponse,
+    EventUpdate,
+    OrganizerSummary,
+    PaginatedEventsResponse,
+)
+
+
+def _confirmed_booking_counts(db: Session, event_ids: list[int]) -> dict[int, int]:
+    if not event_ids:
+        return {}
+    rows = db.execute(
+        select(Booking.event_id, func.count(Booking.id))
+        .where(
+            Booking.event_id.in_(event_ids),
+            Booking.status == BookingStatus.CONFIRMED,
+        )
+        .group_by(Booking.event_id)
+    ).all()
+    return {event_id: count for event_id, count in rows}
+
+
+def serialize_event(event: Event, booked_count: int) -> EventResponse:
+    available = max(event.capacity - booked_count, 0)
+    return EventResponse(
+        id=event.id,
+        title=event.title,
+        description=event.description,
+        category=event.category,
+        location=event.location,
+        date=event.date,
+        start_time=event.start_time,
+        end_time=event.end_time,
+        capacity=event.capacity,
+        price=event.price,
+        image_url=event.image_url,
+        organizer_id=event.organizer_id,
+        organizer=OrganizerSummary.model_validate(event.organizer) if event.organizer else None,
+        booked_count=booked_count,
+        available_seats=available,
+        created_at=event.created_at,
+    )
+
+
+def list_events(
+    db: Session,
+    search: str | None = None,
+    category: str | None = None,
+    location: str | None = None,
+    organizer_id: int | None = None,
+    upcoming_only: bool = False,
+    page: int = 1,
+    limit: int = 9,
+) -> PaginatedEventsResponse:
+    stmt = select(Event).options(joinedload(Event.organizer))
+    count_stmt = select(func.count(Event.id))
+
+    filters = []
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        filters.append(
+            or_(
+                Event.title.ilike(term),
+                Event.category.ilike(term),
+                Event.location.ilike(term),
+                Event.description.ilike(term),
+            )
+        )
+    if category and category.strip() and category.strip().lower() != "all":
+        filters.append(func.lower(Event.category) == category.strip().lower())
+    if location and location.strip():
+        filters.append(Event.location.ilike(f"%{location.strip()}%"))
+    if organizer_id is not None:
+        filters.append(Event.organizer_id == organizer_id)
+    if upcoming_only:
+        filters.append(Event.date >= date.today())
+
+    if filters:
+        stmt = stmt.where(*filters)
+        count_stmt = count_stmt.where(*filters)
+
+    total = db.scalar(count_stmt) or 0
+    pages = max(math.ceil(total / limit), 1)
+    offset = (page - 1) * limit
+
+    events = db.scalars(
+        stmt.order_by(Event.date.asc(), Event.start_time.asc()).offset(offset).limit(limit)
+    ).all()
+
+    counts = _confirmed_booking_counts(db, [e.id for e in events])
+    items = [serialize_event(e, counts.get(e.id, 0)) for e in events]
+
+    return PaginatedEventsResponse(
+        items=items,
+        total=total,
+        page=page,
+        limit=limit,
+        pages=pages,
+    )
+
+
+def get_event_or_404(db: Session, event_id: int) -> Event:
+    event = db.scalar(
+        select(Event).options(joinedload(Event.organizer)).where(Event.id == event_id)
+    )
+    if not event:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found.",
+        )
+    return event
+
+
+def get_event_detail(db: Session, event_id: int) -> EventResponse:
+    event = get_event_or_404(db, event_id)
+    counts = _confirmed_booking_counts(db, [event.id])
+    return serialize_event(event, counts.get(event.id, 0))
+
+
+def create_event(db: Session, organizer: User, payload: EventCreate) -> EventResponse:
+    event = Event(
+        title=payload.title,
+        description=payload.description,
+        category=payload.category,
+        location=payload.location,
+        date=payload.date,
+        start_time=payload.start_time,
+        end_time=payload.end_time,
+        capacity=payload.capacity,
+        price=payload.price,
+        image_url=payload.image_url,
+        organizer_id=organizer.id,
+    )
+    db.add(event)
+    db.commit()
+    db.refresh(event)
+    event.organizer = organizer
+    return serialize_event(event, booked_count=0)
+
+
+def update_event(
+    db: Session, event_id: int, organizer: User, payload: EventUpdate
+) -> EventResponse:
+    event = get_event_or_404(db, event_id)
+    if event.organizer_id != organizer.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not authorized to modify this event.",
+        )
+
+    update_data = payload.model_dump(exclude_unset=True)
+    new_start = update_data.get("start_time", event.start_time)
+    new_end = update_data.get("end_time", event.end_time)
+    if new_end <= new_start:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="End time must be after start time.",
+        )
+
+    booked_count = _confirmed_booking_counts(db, [event.id]).get(event.id, 0)
+    if "capacity" in update_data and update_data["capacity"] < booked_count:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Capacity cannot be lower than the current confirmed bookings ({booked_count}).",
+        )
+
+    for field, value in update_data.items():
+        setattr(event, field, value)
+
+    db.add(event)
+    db.commit()
+    db.refresh(event)
+    return serialize_event(event, booked_count=booked_count)
+
+
+def delete_event(db: Session, event_id: int, organizer: User) -> None:
+    event = get_event_or_404(db, event_id)
+    if event.organizer_id != organizer.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not authorized to delete this event.",
+        )
+    db.delete(event)
+    db.commit()
