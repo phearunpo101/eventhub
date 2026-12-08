@@ -1,0 +1,172 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Calendar, Edit3, MapPin, PlusCircle, Trash2, Users } from 'lucide-react';
+import { EmptyState } from '../components/EmptyState';
+import { LoadingSpinner } from '../components/LoadingSpinner';
+import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../hooks/useToast';
+import { getErrorMessage } from '../services/api';
+import { eventService } from '../services/eventService';
+import type { EventItem } from '../types';
+
+function formatEventDate(dateStr: string): string {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+function formatPrice(priceStr: string): string {
+  const value = Number(priceStr);
+  if (Number.isNaN(value) || value === 0) return 'Free';
+  return `$${value.toFixed(2)}`;
+}
+
+export function MyEventsPage() {
+  const { user } = useAuth();
+  const { showToast } = useToast();
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    eventService
+      .list({ organizer_id: user.id, limit: 50, page: 1 })
+      .then((res) => {
+        if (active) setEvents(res.items);
+      })
+      .catch((err) => {
+        showToast(getErrorMessage(err, 'Failed to load your events.'), 'error');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user, showToast]);
+
+  const handleDelete = async (event: EventItem) => {
+    const confirmed = window.confirm(
+      `Delete "${event.title}"? This will permanently remove the event.`
+    );
+    if (!confirmed) return;
+
+    setDeletingId(event.id);
+    try {
+      await eventService.remove(event.id);
+      setEvents((prev) => prev.filter((e) => e.id !== event.id));
+      showToast('Event deleted successfully.', 'info');
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Failed to delete event.'), 'error');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  if (loading) return <LoadingSpinner label="Loading your events..." />;
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            My Events
+          </h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Create, edit, and manage events you organize.
+          </p>
+        </div>
+        <Link to="/organizer/events/new" className="btn-primary">
+          <PlusCircle className="h-4 w-4" />
+          Create Event
+        </Link>
+      </div>
+
+      <div className="mt-8 space-y-4">
+        {events.length > 0 ? (
+          events.map((event) => (
+            <div
+              key={event.id}
+              className="card flex flex-col justify-between gap-5 p-5 lg:flex-row lg:items-center"
+            >
+              <div className="flex items-start gap-4">
+                <div className="hidden h-20 w-28 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-indigo-600 to-sky-500 sm:block">
+                  {event.image_url && (
+                    <img
+                      src={event.image_url}
+                      alt={event.title}
+                      className="h-full w-full object-cover"
+                    />
+                  )}
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                      {event.category}
+                    </span>
+                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                      {formatPrice(event.price)}
+                    </span>
+                  </div>
+                  <h2 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+                    {event.title}
+                  </h2>
+                  <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                    <span className="flex items-center gap-1">
+                      <Calendar className="h-3.5 w-3.5 text-indigo-500" />
+                      {formatEventDate(event.date)}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <MapPin className="h-3.5 w-3.5 text-indigo-500" />
+                      {event.location}
+                    </span>
+                    <span className="flex items-center gap-1 font-medium text-slate-700 dark:text-slate-300">
+                      <Users className="h-3.5 w-3.5 text-indigo-500" />
+                      {event.booked_count} / {event.capacity} booked
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  to={`/organizer/events/${event.id}/edit`}
+                  className="btn-secondary py-2 text-xs"
+                >
+                  <Edit3 className="h-3.5 w-3.5" />
+                  Edit
+                </Link>
+                <button
+                  type="button"
+                  disabled={deletingId === event.id}
+                  onClick={() => handleDelete(event)}
+                  className="btn-secondary border-rose-200 py-2 text-xs text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {deletingId === event.id ? 'Deleting...' : 'Delete'}
+                </button>
+              </div>
+            </div>
+          ))
+        ) : (
+          <EmptyState
+            title="You haven't created any events yet"
+            description="Publish your first event to start building your catalog."
+            action={
+              <Link to="/organizer/events/new" className="btn-primary">
+                <PlusCircle className="h-4 w-4" />
+                Create Event
+              </Link>
+            }
+          />
+        )}
+      </div>
+    </div>
+  );
+}

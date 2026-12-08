@@ -1,12 +1,21 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { CalendarDays, LogOut, Menu, Moon, Sun, User as UserIcon, X } from 'lucide-react';
+import {
+  CalendarDays,
+  LogOut,
+  Menu,
+  Moon,
+  PlusCircle,
+  Sun,
+  User as UserIcon,
+  X,
+} from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../hooks/useToast';
 
 export function Navbar() {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, isOrganizer, logout } = useAuth();
   const { dark, toggleTheme } = useTheme();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -43,6 +52,11 @@ export function Navbar() {
           <NavLink to="/" end className={navLinkClass}>
             Home
           </NavLink>
+          {isOrganizer && (
+            <NavLink to="/organizer/events" className={navLinkClass}>
+              My Events
+            </NavLink>
+          )}
           {isAuthenticated && (
             <NavLink to="/profile" className={navLinkClass}>
               Profile
@@ -62,6 +76,12 @@ export function Navbar() {
 
           {isAuthenticated && user ? (
             <>
+              {isOrganizer && (
+                <Link to="/organizer/events/new" className="btn-primary py-2">
+                  <PlusCircle className="h-4 w-4" />
+                  Create Event
+                </Link>
+              )}
               <Link
                 to="/profile"
                 className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
@@ -116,6 +136,24 @@ export function Navbar() {
             <NavLink to="/" end className={navLinkClass} onClick={() => setMobileOpen(false)}>
               Home
             </NavLink>
+            {isOrganizer && (
+              <>
+                <NavLink
+                  to="/organizer/events"
+                  className={navLinkClass}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  My Events
+                </NavLink>
+                <NavLink
+                  to="/organizer/events/new"
+                  className={navLinkClass}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Create Event
+                </NavLink>
+              </>
+            )}
             {isAuthenticated && (
               <NavLink to="/profile" className={navLinkClass} onClick={() => setMobileOpen(false)}>
                 Profile

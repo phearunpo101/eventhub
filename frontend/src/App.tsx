@@ -3,8 +3,11 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './hooks/useAuth';
 import { ToastProvider } from './hooks/useToast';
 import { MainLayout } from './layouts/MainLayout';
+import { CreateEventPage } from './pages/CreateEventPage';
+import { EditEventPage } from './pages/EditEventPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
+import { MyEventsPage } from './pages/MyEventsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
 
@@ -21,6 +24,12 @@ export default function App() {
 
               <Route element={<ProtectedRoute />}>
                 <Route path="/profile" element={<ProfilePage />} />
+              </Route>
+
+              <Route element={<ProtectedRoute requireOrganizer />}>
+                <Route path="/organizer/events" element={<MyEventsPage />} />
+                <Route path="/organizer/events/new" element={<CreateEventPage />} />
+                <Route path="/organizer/events/:id/edit" element={<EditEventPage />} />
               </Route>
 
               <Route path="*" element={<Navigate to="/" replace />} />
