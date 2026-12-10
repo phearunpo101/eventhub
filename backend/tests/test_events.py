@@ -81,3 +81,77 @@ def test_event_validation_rules(client: TestClient) -> None:
         ).status_code
         == 422
     )
+
+
+def test_event_search_filters_sorting_and_pagination(client: TestClient) -> None:
+    org_headers = register_and_get_headers(client, "Org Filter", "orgfilter@example.com", role="organizer")
+
+    # Categories endpoint returns configured list
+    cat_res = client.get("/events/categories")
+    assert cat_res.status_code == 200
+    assert "Tech" in cat_res.json()
+
+    events_to_create = [
+        _sample_event_payload(
+            days_ahead=5,
+            title="Free Community Tech Meetup",
+            category="Tech",
+            location="Seattle, WA",
+            price="0.00",
+        ),
+        _sample_event_payload(
+            days_ahead=12,
+            title="Indie Music Festival",
+            category="Music",
+            location="Austin, TX",
+            price="75.00",
+        ),
+        _sample_event_payload(
+            days_ahead=20,
+            title="Design Systems Workshop",
+            category="Workshop",
+            location="Seattle, WA",
+            price="25.00",
+        ),
+    ]
+    for payload in events_to_create:
+        res = client.post("/events", json=payload, headers=org_headers)
+        assert res.status_code == 201
+
+    # Free-only filter
+    free_res = client.get("/events", params={"free_only": True})
+    assert free_res.status_code == 200
+    assert free_res.json()["total"] == 1
+    assert free_res.json()["items"][0]["title"] == "Free Community Tech Meetup"
+
+    # Location filter
+    seattle_res = client.get("/events", params={"location": "seattle"})
+    assert seattle_res.status_code == 200
+    assert seattle_res.json()["total"] == 2
+
+    # Date range filter
+    date_from = (date.today() + timedelta(days=10)).isoformat()
+    date_to = (date.today() + timedelta(days=15)).isoformat()
+    range_res = client.get("/events", params={"date_from": date_from, "date_to": date_to})
+    assert range_res.status_code == 200
+    assert range_res.json()["total"] == 1
+    assert range_res.json()["items"][0]["title"] == "Indie Music Festival"
+
+    # Sort by price descending
+    sort_res = client.get("/events", params={"sort_by": "price_desc"})
+    assert sort_res.status_code == 200
+    titles = [item["title"] for item in sort_res.json()["items"]]
+    assert titles == [
+        "Indie Music Festival",
+        "Design Systems Workshop",
+        "Free Community Tech Meetup",
+    ]
+
+    # Pagination
+    page1 = client.get("/events", params={"page": 1, "limit": 2})
+    page2 = client.get("/events", params={"page": 2, "limit": 2})
+    assert page1.status_code == 200
+    assert page2.status_code == 200
+    assert page1.json()["pages"] == 2
+    assert len(page1.json()["items"]) == 2
+    assert len(page2.json()["items"]) == 1
