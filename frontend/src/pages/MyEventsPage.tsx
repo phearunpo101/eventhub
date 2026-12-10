@@ -100,7 +100,12 @@ export function MyEventsPage() {
                     </span>
                   </div>
                   <h2 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
-                    {event.title}
+                    <Link
+                      to={`/events/${event.id}`}
+                      className="transition hover:text-indigo-600 dark:hover:text-indigo-400"
+                    >
+                      {event.title}
+                    </Link>
                   </h2>
                   <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                     <span className="flex items-center gap-1">

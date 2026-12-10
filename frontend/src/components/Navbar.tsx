@@ -52,6 +52,9 @@ export function Navbar() {
           <NavLink to="/" end className={navLinkClass}>
             Home
           </NavLink>
+          <NavLink to="/events" className={navLinkClass}>
+            Explore Events
+          </NavLink>
           {isOrganizer && (
             <NavLink to="/organizer/events" className={navLinkClass}>
               My Events
@@ -135,6 +138,9 @@ export function Navbar() {
           <nav className="flex flex-col gap-1">
             <NavLink to="/" end className={navLinkClass} onClick={() => setMobileOpen(false)}>
               Home
+            </NavLink>
+            <NavLink to="/events" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+              Explore Events
             </NavLink>
             {isOrganizer && (
               <>
