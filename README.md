@@ -6,7 +6,7 @@ Full-stack Event Management Web Application built with React, TypeScript, Tailwi
 
 - [x] **Day 1**: Project setup (frontend & backend), PostgreSQL schema & Alembic migration, JWT + bcrypt authentication (`/register`, `/login`, `/me`)
 - [x] **Day 2**: Event CRUD APIs and event management pages
-- [ ] **Day 3**: Event listing, search, filtering, and details pages
+- [x] **Day 3**: Event listing, search, filtering, and details pages
 - [ ] **Day 4**: Booking system and attendee dashboard
 - [ ] **Day 5**: Organizer dashboard, validation, and role-based access control
 - [ ] **Day 6**: UI/UX polish, bug fixes, tests, and optimization
