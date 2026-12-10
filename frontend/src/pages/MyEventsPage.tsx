@@ -8,22 +8,7 @@ import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
 import { eventService } from '../services/eventService';
 import type { EventItem } from '../types';
-
-function formatEventDate(dateStr: string): string {
-  const [year, month, day] = dateStr.split('-').map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
-
-function formatPrice(priceStr: string): string {
-  const value = Number(priceStr);
-  if (Number.isNaN(value) || value === 0) return 'Free';
-  return `$${value.toFixed(2)}`;
-}
+import { formatEventDate, formatPrice } from '../utils/formatters';
 
 export function MyEventsPage() {
   const { user } = useAuth();
