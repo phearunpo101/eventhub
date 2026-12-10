@@ -1,12 +1,18 @@
 import { api } from './api';
 import type { EventItem, EventPayload, PaginatedEvents } from '../types';
 
+export type EventSortOption = 'date_asc' | 'date_desc' | 'price_asc' | 'price_desc' | 'newest';
+
 export interface EventQueryParams {
   search?: string;
   category?: string;
   location?: string;
   organizer_id?: number;
   upcoming_only?: boolean;
+  free_only?: boolean;
+  date_from?: string;
+  date_to?: string;
+  sort_by?: EventSortOption;
   page?: number;
   limit?: number;
 }
@@ -14,6 +20,11 @@ export interface EventQueryParams {
 export const eventService = {
   async list(params: EventQueryParams = {}): Promise<PaginatedEvents> {
     const { data } = await api.get<PaginatedEvents>('/events', { params });
+    return data;
+  },
+
+  async getCategories(): Promise<string[]> {
+    const { data } = await api.get<string[]>('/events/categories');
     return data;
   },
 

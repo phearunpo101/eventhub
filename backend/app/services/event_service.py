@@ -60,6 +60,10 @@ def list_events(
     location: str | None = None,
     organizer_id: int | None = None,
     upcoming_only: bool = False,
+    free_only: bool = False,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    sort_by: str = "date_asc",
     page: int = 1,
     limit: int = 9,
 ) -> PaginatedEventsResponse:
@@ -85,6 +89,12 @@ def list_events(
         filters.append(Event.organizer_id == organizer_id)
     if upcoming_only:
         filters.append(Event.date >= date.today())
+    if free_only:
+        filters.append(Event.price == 0)
+    if date_from is not None:
+        filters.append(Event.date >= date_from)
+    if date_to is not None:
+        filters.append(Event.date <= date_to)
 
     if filters:
         stmt = stmt.where(*filters)
@@ -94,9 +104,15 @@ def list_events(
     pages = max(math.ceil(total / limit), 1)
     offset = (page - 1) * limit
 
-    events = db.scalars(
-        stmt.order_by(Event.date.asc(), Event.start_time.asc()).offset(offset).limit(limit)
-    ).all()
+    order_clauses = {
+        "date_asc": (Event.date.asc(), Event.start_time.asc()),
+        "date_desc": (Event.date.desc(), Event.start_time.desc()),
+        "price_asc": (Event.price.asc(), Event.date.asc()),
+        "price_desc": (Event.price.desc(), Event.date.asc()),
+        "newest": (Event.created_at.desc(), Event.id.desc()),
+    }.get(sort_by, (Event.date.asc(), Event.start_time.asc()))
+
+    events = db.scalars(stmt.order_by(*order_clauses).offset(offset).limit(limit)).all()
 
     counts = _confirmed_booking_counts(db, [e.id for e in events])
     items = [serialize_event(e, counts.get(e.id, 0)) for e in events]

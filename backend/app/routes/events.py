@@ -1,3 +1,6 @@
+from datetime import date
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
@@ -23,6 +26,12 @@ def list_events(
     location: str | None = Query(default=None, description="Filter by location"),
     organizer_id: int | None = Query(default=None, description="Filter by organizer ID"),
     upcoming_only: bool = Query(default=False, description="Only return upcoming events"),
+    free_only: bool = Query(default=False, description="Only return free events"),
+    date_from: date | None = Query(default=None, description="Filter events on or after this date"),
+    date_to: date | None = Query(default=None, description="Filter events on or before this date"),
+    sort_by: Literal["date_asc", "date_desc", "price_asc", "price_desc", "newest"] = Query(
+        default="date_asc", description="Sort order for events"
+    ),
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=9, ge=1, le=50),
     db: Session = Depends(get_db),
@@ -34,6 +43,10 @@ def list_events(
         location=location,
         organizer_id=organizer_id,
         upcoming_only=upcoming_only,
+        free_only=free_only,
+        date_from=date_from,
+        date_to=date_to,
+        sort_by=sort_by,
         page=page,
         limit=limit,
     )
