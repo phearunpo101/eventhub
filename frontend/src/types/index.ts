@@ -101,3 +101,35 @@ export interface AttendeeStats {
   past_attended: number;
   cancelled_bookings: number;
 }
+
+export interface OrganizerEventMetrics {
+  id: number;
+  title: string;
+  category: string;
+  location: string;
+  date: string;
+  capacity: number;
+  price: string;
+  booked_count: number;
+  available_seats: number;
+  revenue: string;
+  occupancy_rate: number;
+}
+
+export interface OrganizerDashboard {
+  total_events: number;
+  upcoming_events: number;
+  total_confirmed_bookings: number;
+  total_revenue: string;
+  average_occupancy_rate: number;
+  events: OrganizerEventMetrics[];
+}
+
+export interface EventAttendeeEntry {
+  booking_id: number;
+  attendee_id: number;
+  attendee_name: string;
+  attendee_email: string;
+  status: BookingStatus;
+  booking_date: string;
+}
