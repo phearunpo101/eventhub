@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Calendar,
   Check,
+  CheckCircle2,
   Clock,
   Edit3,
   Mail,
@@ -12,14 +13,16 @@ import {
   Ticket,
   User as UserIcon,
   Users,
+  XCircle,
 } from 'lucide-react';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
+import { bookingService } from '../services/bookingService';
 import { eventService } from '../services/eventService';
-import type { EventItem } from '../types';
+import type { BookingItem, EventItem } from '../types';
 import {
   formatEventDate,
   formatEventTime,
@@ -30,11 +33,14 @@ import {
 
 export function EventDetailPage() {
   const { id } = useParams();
-  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { user, isAuthenticated } = useAuth();
   const { showToast } = useToast();
 
   const [event, setEvent] = useState<EventItem | null>(null);
+  const [existingBooking, setExistingBooking] = useState<BookingItem | null>(null);
   const [loading, setLoading] = useState(true);
+  const [bookingBusy, setBookingBusy] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -50,24 +56,95 @@ export function EventDetailPage() {
     setLoading(true);
     setNotFound(false);
 
-    eventService
-      .getById(eventId)
-      .then((res) => {
-        if (active) setEvent(res);
-      })
-      .catch((err) => {
+    const fetchEventAndBooking = async () => {
+      try {
+        const eventRes = await eventService.getById(eventId);
+        if (!active) return;
+        setEvent(eventRes);
+
+        if (isAuthenticated) {
+          try {
+            const myBookings = await bookingService.listMine('confirmed');
+            if (active) {
+              const matched = myBookings.find((item) => item.event_id === eventId) ?? null;
+              setExistingBooking(matched);
+            }
+          } catch {
+            if (active) setExistingBooking(null);
+          }
+        } else {
+          setExistingBooking(null);
+        }
+      } catch (err) {
         if (!active) return;
         setNotFound(true);
         showToast(getErrorMessage(err, 'Could not load event details.'), 'error');
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    };
+
+    fetchEventAndBooking();
 
     return () => {
       active = false;
     };
-  }, [id, showToast]);
+  }, [id, isAuthenticated, showToast]);
+
+  const handleBookSeat = async () => {
+    if (!event) return;
+    if (!isAuthenticated) {
+      showToast('Please log in to book a seat for this event.', 'info');
+      navigate('/login');
+      return;
+    }
+
+    setBookingBusy(true);
+    try {
+      const created = await bookingService.create(event.id);
+      setExistingBooking(created);
+      setEvent((prev) =>
+        prev
+          ? {
+              ...prev,
+              booked_count: prev.booked_count + 1,
+              available_seats: Math.max(prev.available_seats - 1, 0),
+            }
+          : prev
+      );
+      showToast('Seat reserved! Your booking is confirmed.', 'success');
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Unable to reserve a seat.'), 'error');
+    } finally {
+      setBookingBusy(false);
+    }
+  };
+
+  const handleCancelBooking = async () => {
+    if (!existingBooking || !event) return;
+    const confirmed = window.confirm('Cancel your booking for this event?');
+    if (!confirmed) return;
+
+    setBookingBusy(true);
+    try {
+      await bookingService.cancel(existingBooking.id);
+      setExistingBooking(null);
+      setEvent((prev) =>
+        prev
+          ? {
+              ...prev,
+              booked_count: Math.max(prev.booked_count - 1, 0),
+              available_seats: Math.min(prev.available_seats + 1, prev.capacity),
+            }
+          : prev
+      );
+      showToast('Your booking has been cancelled.', 'info');
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Unable to cancel booking.'), 'error');
+    } finally {
+      setBookingBusy(false);
+    }
+  };
 
   const handleShare = async () => {
     try {
@@ -247,23 +324,49 @@ export function EventDetailPage() {
               </div>
             </div>
 
-            <div className="mt-6">
+            <div className="mt-6 space-y-2.5">
               {isOwner ? (
                 <Link to={`/organizer/events/${event.id}/edit`} className="btn-primary w-full">
                   <Edit3 className="h-4 w-4" />
                   Manage This Event
                 </Link>
+              ) : existingBooking ? (
+                <>
+                  <div className="flex items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-semibold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+                    <CheckCircle2 className="h-4 w-4" />
+                    Seat Confirmed (#{existingBooking.id})
+                  </div>
+                  <Link to="/bookings" className="btn-primary w-full">
+                    <Ticket className="h-4 w-4" />
+                    View My Bookings
+                  </Link>
+                  {!past && (
+                    <button
+                      type="button"
+                      disabled={bookingBusy}
+                      onClick={handleCancelBooking}
+                      className="btn-secondary w-full border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                    >
+                      <XCircle className="h-4 w-4" />
+                      {bookingBusy ? 'Cancelling...' : 'Cancel Booking'}
+                    </button>
+                  )}
+                </>
               ) : (
                 <button
                   type="button"
-                  disabled={soldOut || past}
-                  onClick={() =>
-                    showToast('Ticket booking will be enabled in Day 4!', 'info')
-                  }
+                  disabled={soldOut || past || bookingBusy}
+                  onClick={handleBookSeat}
                   className="btn-primary w-full"
                 >
                   <Ticket className="h-4 w-4" />
-                  {past ? 'Event Ended' : soldOut ? 'Sold Out' : 'Reserve a Seat'}
+                  {bookingBusy
+                    ? 'Reserving...'
+                    : past
+                      ? 'Event Ended'
+                      : soldOut
+                        ? 'Sold Out'
+                        : 'Reserve a Seat'}
                 </button>
               )}
             </div>
