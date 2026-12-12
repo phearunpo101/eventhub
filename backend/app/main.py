@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.database.session import Base, engine
 from app.models import Booking, Event, User  # noqa: F401
-from app.routes import auth, events, users
+from app.routes import auth, bookings, events, users
 from app.utilities.exceptions import register_exception_handlers
 
 settings = get_settings()
@@ -40,6 +40,7 @@ def create_app() -> FastAPI:
     application.include_router(auth.router)
     application.include_router(users.router)
     application.include_router(events.router)
+    application.include_router(bookings.router)
 
     @application.get("/health", tags=["Health"])
     def health_check() -> dict[str, str]:
