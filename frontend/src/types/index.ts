@@ -70,3 +70,34 @@ export const EVENT_CATEGORIES = [
   'Arts & Culture',
   'Food & Drink',
 ] as const;
+
+export type BookingStatus = 'confirmed' | 'cancelled';
+
+export interface BookingEventSummary {
+  id: number;
+  title: string;
+  category: string;
+  location: string;
+  date: string;
+  start_time: string;
+  end_time: string;
+  price: string;
+  image_url: string | null;
+}
+
+export interface BookingItem {
+  id: number;
+  user_id: number;
+  event_id: number;
+  booking_date: string;
+  status: BookingStatus;
+  event: BookingEventSummary | null;
+  user: OrganizerSummary | null;
+}
+
+export interface AttendeeStats {
+  total_bookings: number;
+  upcoming_confirmed: number;
+  past_attended: number;
+  cancelled_bookings: number;
+}
