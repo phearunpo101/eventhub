@@ -30,6 +30,12 @@ def _confirmed_count_for_event(db: Session, event_id: int) -> int:
 def create_booking(db: Session, user: User, event_id: int) -> BookingResponse:
     event: Event = get_event_or_404(db, event_id)
 
+    if event.organizer_id == user.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Organizers cannot book their own events.",
+        )
+
     if event.date < date.today():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
