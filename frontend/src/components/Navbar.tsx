@@ -61,9 +61,14 @@ export function Navbar() {
             </NavLink>
           )}
           {isAuthenticated && (
-            <NavLink to="/profile" className={navLinkClass}>
-              Profile
-            </NavLink>
+            <>
+              <NavLink to="/bookings" className={navLinkClass}>
+                My Bookings
+              </NavLink>
+              <NavLink to="/profile" className={navLinkClass}>
+                Profile
+              </NavLink>
+            </>
           )}
         </nav>
 
@@ -161,9 +166,18 @@ export function Navbar() {
               </>
             )}
             {isAuthenticated && (
-              <NavLink to="/profile" className={navLinkClass} onClick={() => setMobileOpen(false)}>
-                Profile
-              </NavLink>
+              <>
+                <NavLink
+                  to="/bookings"
+                  className={navLinkClass}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  My Bookings
+                </NavLink>
+                <NavLink to="/profile" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+                  Profile
+                </NavLink>
+              </>
             )}
             <div className="my-2 border-t border-slate-200 pt-2 dark:border-slate-800">
               {isAuthenticated && user ? (
