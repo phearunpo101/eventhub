@@ -56,9 +56,14 @@ export function Navbar() {
             Explore Events
           </NavLink>
           {isOrganizer && (
-            <NavLink to="/organizer/events" className={navLinkClass}>
-              My Events
-            </NavLink>
+            <>
+              <NavLink to="/organizer/dashboard" className={navLinkClass}>
+                Dashboard
+              </NavLink>
+              <NavLink to="/organizer/events" className={navLinkClass}>
+                My Events
+              </NavLink>
+            </>
           )}
           {isAuthenticated && (
             <>
@@ -149,6 +154,13 @@ export function Navbar() {
             </NavLink>
             {isOrganizer && (
               <>
+                <NavLink
+                  to="/organizer/dashboard"
+                  className={navLinkClass}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Dashboard
+                </NavLink>
                 <NavLink
                   to="/organizer/events"
                   className={navLinkClass}

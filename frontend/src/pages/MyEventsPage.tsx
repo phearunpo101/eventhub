@@ -126,6 +126,13 @@ export function MyEventsPage() {
 
               <div className="flex flex-wrap items-center gap-2">
                 <Link
+                  to={`/organizer/events/${event.id}/attendees`}
+                  className="btn-secondary py-2 text-xs"
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  Attendees
+                </Link>
+                <Link
                   to={`/organizer/events/${event.id}/edit`}
                   className="btn-secondary py-2 text-xs"
                 >
