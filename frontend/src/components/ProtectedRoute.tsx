@@ -19,7 +19,7 @@ export function ProtectedRoute({ requireOrganizer = false }: ProtectedRouteProps
   }
 
   if (requireOrganizer && !isOrganizer) {
-    return <Navigate to="/profile" replace />;
+    return <Navigate to="/access-denied" state={{ from: location.pathname }} replace />;
   }
 
   return <Outlet />;
