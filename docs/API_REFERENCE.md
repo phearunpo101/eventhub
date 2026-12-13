@@ -19,6 +19,7 @@ All protected routes expect an `Authorization: Bearer <access_token>` header.
 | `POST` | `/login` | Public | Authenticate with email/password and return a JWT |
 | `GET` | `/me` | Authenticated | Return current user's profile |
 | `PUT` | `/me` | Authenticated | Update current user's name or email |
+| `PUT` | `/me/password` | Authenticated | Update current user's password (requires current password) |
 
 ## Events
 

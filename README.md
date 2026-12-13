@@ -14,9 +14,9 @@ Full-stack Event Management Web Application built with **React**, **TypeScript**
 
 ## Key Features
 
-- **Authentication & RBAC**: JWT + bcrypt auth with `attendee` and `organizer` roles, protected routes, and dedicated access-denied handling.
-- **Event Discovery**: URL-synced keyword search, category/location/free/upcoming filters, sorting, pagination, and full event detail pages.
-- **Booking System**: Real-time seat availability, duplicate & capacity enforcement, self-booking prevention, booking cancellation, and an Attendee Dashboard with status tabs.
+- **Authentication & RBAC**: JWT + bcrypt auth with `attendee` and `organizer` roles, password change support, protected routes, and dedicated access-denied handling.
+- **Event Discovery**: URL-synced keyword search, category/location/free/upcoming filters, sorting, pagination, `.ics` Add-to-Calendar export, and full event detail pages.
+- **Booking System**: Real-time seat availability, duplicate & capacity enforcement, self-booking prevention, booking cancellation, printable digital tickets, and an Attendee Dashboard with status tabs.
 - **Organizer Studio**: Event CRUD, Organizer Analytics Dashboard (KPIs, revenue, occupancy bars), and per-event Attendee Roster with search, status filters, and CSV export.
 - **Production-Ready UX**: Dark mode, skeleton loaders, accessible confirmation modals, error boundary, route-level code splitting, and full Docker Compose stack.
 
@@ -52,7 +52,7 @@ npm run dev
 ## Testing & Verification
 
 ```bash
-# Backend tests (11 integration tests)
+# Backend tests (12 integration tests)
 cd backend
 .\.venv\Scripts\python.exe -m pytest -q
 
