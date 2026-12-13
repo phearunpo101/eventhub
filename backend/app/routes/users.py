@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.authentication.dependencies import get_current_user
 from app.database.session import get_db
 from app.models.user import User
-from app.schemas.user import UserResponse, UserUpdate
+from app.schemas.user import PasswordChangeRequest, UserResponse, UserUpdate
 from app.services import auth_service
 
 router = APIRouter(tags=["Users"])
@@ -23,4 +23,14 @@ def update_current_user(
 ) -> UserResponse:
     updated = auth_service.update_user_profile(db, current_user, payload)
     return UserResponse.model_validate(updated)
+
+
+@router.put("/me/password")
+def change_current_user_password(
+    payload: PasswordChangeRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    auth_service.change_password(db, current_user, payload)
+    return {"message": "Password updated successfully."}
 
