@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, Clock, ExternalLink, MapPin, Ticket, XCircle } from 'lucide-react';
 import type { BookingItem } from '../types';
@@ -7,6 +8,7 @@ import {
   formatPrice,
   isPastEvent,
 } from '../utils/formatters';
+import { TicketModal } from './TicketModal';
 
 interface BookingCardProps {
   booking: BookingItem;
@@ -15,6 +17,7 @@ interface BookingCardProps {
 }
 
 export function BookingCard({ booking, cancelling, onCancel }: BookingCardProps) {
+  const [ticketOpen, setTicketOpen] = useState(false);
   const event = booking.event;
   const isCancelled = booking.status === 'cancelled';
   const past = event ? isPastEvent(event.date) : false;
@@ -101,6 +104,16 @@ export function BookingCard({ booking, cancelling, onCancel }: BookingCardProps)
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        {!isCancelled && event && (
+          <button
+            type="button"
+            onClick={() => setTicketOpen(true)}
+            className="btn-primary py-2 text-xs"
+          >
+            <Ticket className="h-3.5 w-3.5" />
+            View Ticket
+          </button>
+        )}
         {event && (
           <Link to={`/events/${event.id}`} className="btn-secondary py-2 text-xs">
             <ExternalLink className="h-3.5 w-3.5" />
@@ -119,6 +132,8 @@ export function BookingCard({ booking, cancelling, onCancel }: BookingCardProps)
           </button>
         )}
       </div>
+
+      <TicketModal booking={ticketOpen ? booking : null} onClose={() => setTicketOpen(false)} />
     </div>
   );
 }
