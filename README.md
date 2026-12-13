@@ -52,7 +52,7 @@ npm run dev
 ## Testing & Verification
 
 ```bash
-# Backend tests (10 integration tests)
+# Backend tests (11 integration tests)
 cd backend
 .\.venv\Scripts\python.exe -m pytest -q
 
@@ -60,6 +60,21 @@ cd backend
 cd frontend
 npm run build
 ```
+
+GitHub Actions CI (`.github/workflows/ci.yml`) automatically runs both backend `pytest` and frontend `npm run build` on every push and pull request to `main`.
+
+## Seed Demo Data
+
+Populate sample events, bookings, and demo accounts idempotently:
+
+```bash
+cd backend
+.\.venv\Scripts\python.exe -m app.database.seed
+```
+
+Demo accounts created by the seed script:
+- **Organizer**: `organizer@eventhub.dev` / `Organizer123!`
+- **Attendee**: `attendee@eventhub.dev` / `Attendee123!`
 
 ## Documentation
 
