@@ -15,6 +15,7 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
+import { ConfirmModal } from '../components/ConfirmModal';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useAuth } from '../hooks/useAuth';
@@ -41,6 +42,7 @@ export function EventDetailPage() {
   const [existingBooking, setExistingBooking] = useState<BookingItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [bookingBusy, setBookingBusy] = useState(false);
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -95,7 +97,7 @@ export function EventDetailPage() {
     if (!event) return;
     if (!isAuthenticated) {
       showToast('Please log in to book a seat for this event.', 'info');
-      navigate('/login');
+      navigate('/login', { state: { from: `/events/${event.id}` } });
       return;
     }
 
@@ -122,8 +124,6 @@ export function EventDetailPage() {
 
   const handleCancelBooking = async () => {
     if (!existingBooking || !event) return;
-    const confirmed = window.confirm('Cancel your booking for this event?');
-    if (!confirmed) return;
 
     setBookingBusy(true);
     try {
@@ -138,6 +138,7 @@ export function EventDetailPage() {
             }
           : prev
       );
+      setConfirmCancelOpen(false);
       showToast('Your booking has been cancelled.', 'info');
     } catch (err) {
       showToast(getErrorMessage(err, 'Unable to cancel booking.'), 'error');
@@ -344,7 +345,7 @@ export function EventDetailPage() {
                     <button
                       type="button"
                       disabled={bookingBusy}
-                      onClick={handleCancelBooking}
+                      onClick={() => setConfirmCancelOpen(true)}
                       className="btn-secondary w-full border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400 dark:hover:bg-rose-950/40"
                     >
                       <XCircle className="h-4 w-4" />
@@ -395,6 +396,16 @@ export function EventDetailPage() {
           )}
         </aside>
       </div>
+
+      <ConfirmModal
+        open={confirmCancelOpen}
+        title="Cancel Booking"
+        description={`Cancel your reservation for "${event.title}"? Your seat will be released immediately.`}
+        confirmLabel="Cancel Booking"
+        busy={bookingBusy}
+        onConfirm={handleCancelBooking}
+        onClose={() => setConfirmCancelOpen(false)}
+      />
     </div>
   );
 }
