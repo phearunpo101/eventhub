@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Search, Sparkles } from 'lucide-react';
 import { EmptyState } from '../components/EmptyState';
 import { EventCard } from '../components/EventCard';
-import { LoadingSpinner } from '../components/LoadingSpinner';
+import { EventCardSkeletonGrid } from '../components/EventCardSkeleton';
 import { useAuth } from '../hooks/useAuth';
 import { eventService } from '../services/eventService';
 import { EVENT_CATEGORIES, type EventItem } from '../types';
@@ -115,7 +115,7 @@ export function HomePage() {
         </div>
 
         {loading ? (
-          <LoadingSpinner label="Loading upcoming events..." />
+          <EventCardSkeletonGrid count={3} />
         ) : featuredEvents.length > 0 ? (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {featuredEvents.map((event) => (

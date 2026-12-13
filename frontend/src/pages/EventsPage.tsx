@@ -3,8 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { PlusCircle, Sparkles } from 'lucide-react';
 import { EmptyState } from '../components/EmptyState';
 import { EventCard } from '../components/EventCard';
+import { EventCardSkeletonGrid } from '../components/EventCardSkeleton';
 import { EventFilterBar, type EventFiltersState } from '../components/EventFilterBar';
-import { LoadingSpinner } from '../components/LoadingSpinner';
 import { Pagination } from '../components/Pagination';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
@@ -186,7 +186,7 @@ export function EventsPage() {
 
       <div className="mt-8">
         {loading ? (
-          <LoadingSpinner label="Finding events..." />
+          <EventCardSkeletonGrid count={6} />
         ) : data && data.items.length > 0 ? (
           <>
             <div className="mb-4 flex items-center justify-between text-sm text-slate-500 dark:text-slate-400">
