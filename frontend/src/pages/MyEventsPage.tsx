@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, Edit3, MapPin, PlusCircle, Trash2, Users } from 'lucide-react';
+import { ConfirmModal } from '../components/ConfirmModal';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useAuth } from '../hooks/useAuth';
@@ -16,6 +17,7 @@ export function MyEventsPage() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [eventToDelete, setEventToDelete] = useState<EventItem | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -36,17 +38,15 @@ export function MyEventsPage() {
     };
   }, [user, showToast]);
 
-  const handleDelete = async (event: EventItem) => {
-    const confirmed = window.confirm(
-      `Delete "${event.title}"? This will permanently remove the event.`
-    );
-    if (!confirmed) return;
+  const handleConfirmDelete = async () => {
+    if (!eventToDelete) return;
 
-    setDeletingId(event.id);
+    setDeletingId(eventToDelete.id);
     try {
-      await eventService.remove(event.id);
-      setEvents((prev) => prev.filter((e) => e.id !== event.id));
+      await eventService.remove(eventToDelete.id);
+      setEvents((prev) => prev.filter((e) => e.id !== eventToDelete.id));
       showToast('Event deleted successfully.', 'info');
+      setEventToDelete(null);
     } catch (err) {
       showToast(getErrorMessage(err, 'Failed to delete event.'), 'error');
     } finally {
@@ -142,7 +142,7 @@ export function MyEventsPage() {
                 <button
                   type="button"
                   disabled={deletingId === event.id}
-                  onClick={() => handleDelete(event)}
+                  onClick={() => setEventToDelete(event)}
                   className="btn-secondary border-rose-200 py-2 text-xs text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400 dark:hover:bg-rose-950/40"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -164,6 +164,20 @@ export function MyEventsPage() {
           />
         )}
       </div>
+
+      <ConfirmModal
+        open={Boolean(eventToDelete)}
+        title="Delete Event"
+        description={
+          eventToDelete
+            ? `Are you sure you want to permanently delete "${eventToDelete.title}"? Existing bookings for this event will also be removed.`
+            : ''
+        }
+        confirmLabel="Delete Event"
+        busy={deletingId !== null}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setEventToDelete(null)}
+      />
     </div>
   );
 }

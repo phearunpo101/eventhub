@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarCheck2, CheckCircle2, Compass, History, Ticket, XCircle } from 'lucide-react';
 import { BookingCard } from '../components/BookingCard';
+import { ConfirmModal } from '../components/ConfirmModal';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useToast } from '../hooks/useToast';
@@ -26,6 +27,7 @@ export function AttendeeDashboardPage() {
   const [activeTab, setActiveTab] = useState<BookingTab>('all');
   const [loading, setLoading] = useState(true);
   const [cancellingId, setCancellingId] = useState<number | null>(null);
+  const [bookingToCancel, setBookingToCancel] = useState<BookingItem | null>(null);
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -56,18 +58,17 @@ export function AttendeeDashboardPage() {
     });
   }, [bookings, activeTab]);
 
-  const handleCancel = async (booking: BookingItem) => {
-    const title = booking.event?.title ?? `Event #${booking.event_id}`;
-    const confirmed = window.confirm(`Cancel your booking for "${title}"?`);
-    if (!confirmed) return;
+  const handleConfirmCancel = async () => {
+    if (!bookingToCancel) return;
 
-    setCancellingId(booking.id);
+    setCancellingId(bookingToCancel.id);
     try {
-      const updated = await bookingService.cancel(booking.id);
+      const updated = await bookingService.cancel(bookingToCancel.id);
       setBookings((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
       const updatedStats = await bookingService.getMyStats();
       setStats(updatedStats);
       showToast('Booking cancelled successfully.', 'info');
+      setBookingToCancel(null);
     } catch (err) {
       showToast(getErrorMessage(err, 'Failed to cancel booking.'), 'error');
     } finally {
@@ -171,7 +172,7 @@ export function AttendeeDashboardPage() {
               key={booking.id}
               booking={booking}
               cancelling={cancellingId === booking.id}
-              onCancel={handleCancel}
+              onCancel={(target) => setBookingToCancel(target)}
             />
           ))
         ) : (
@@ -195,6 +196,20 @@ export function AttendeeDashboardPage() {
           />
         )}
       </div>
+
+      <ConfirmModal
+        open={Boolean(bookingToCancel)}
+        title="Cancel Booking"
+        description={
+          bookingToCancel
+            ? `Cancel your reservation for "${bookingToCancel.event?.title ?? `Event #${bookingToCancel.event_id}`}"? Your seat will be released.`
+            : ''
+        }
+        confirmLabel="Cancel Booking"
+        busy={cancellingId !== null}
+        onConfirm={handleConfirmCancel}
+        onClose={() => setBookingToCancel(null)}
+      />
     </div>
   );
 }
