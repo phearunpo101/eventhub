@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingSpinner } from '../components/LoadingSpinner';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
 import { organizerService } from '../services/organizerService';
@@ -18,6 +19,7 @@ import type { OrganizerDashboard } from '../types';
 import { formatEventDate, formatPrice } from '../utils/formatters';
 
 export function OrganizerDashboardPage() {
+  useDocumentTitle('Organizer Dashboard');
   const { showToast } = useToast();
   const [dashboard, setDashboard] = useState<OrganizerDashboard | null>(null);
   const [loading, setLoading] = useState(true);

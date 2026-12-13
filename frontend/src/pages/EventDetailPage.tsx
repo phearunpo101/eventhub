@@ -19,6 +19,7 @@ import { ConfirmModal } from '../components/ConfirmModal';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useAuth } from '../hooks/useAuth';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
 import { bookingService } from '../services/bookingService';
@@ -45,6 +46,8 @@ export function EventDetailPage() {
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  useDocumentTitle(event?.title ?? 'Event Details');
 
   useEffect(() => {
     const eventId = Number(id);

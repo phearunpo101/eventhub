@@ -5,10 +5,12 @@ import { EmptyState } from '../components/EmptyState';
 import { EventCard } from '../components/EventCard';
 import { EventCardSkeletonGrid } from '../components/EventCardSkeleton';
 import { useAuth } from '../hooks/useAuth';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { eventService } from '../services/eventService';
 import { EVENT_CATEGORIES, type EventItem } from '../types';
 
 export function HomePage() {
+  useDocumentTitle();
   const { isAuthenticated, isOrganizer } = useAuth();
   const navigate = useNavigate();
 

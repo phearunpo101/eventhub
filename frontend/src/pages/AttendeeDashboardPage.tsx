@@ -5,6 +5,7 @@ import { BookingCard } from '../components/BookingCard';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingSpinner } from '../components/LoadingSpinner';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
 import { bookingService } from '../services/bookingService';
@@ -21,6 +22,7 @@ const TABS: Array<{ id: BookingTab; label: string }> = [
 ];
 
 export function AttendeeDashboardPage() {
+  useDocumentTitle('My Bookings');
   const { showToast } = useToast();
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [stats, setStats] = useState<AttendeeStats | null>(null);

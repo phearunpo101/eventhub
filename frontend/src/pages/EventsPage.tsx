@@ -7,6 +7,7 @@ import { EventCardSkeletonGrid } from '../components/EventCardSkeleton';
 import { EventFilterBar, type EventFiltersState } from '../components/EventFilterBar';
 import { Pagination } from '../components/Pagination';
 import { useAuth } from '../hooks/useAuth';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
 import { eventService, type EventSortOption } from '../services/eventService';
@@ -23,6 +24,7 @@ function parseSort(value: string | null): EventSortOption {
 }
 
 export function EventsPage() {
+  useDocumentTitle('Explore Events');
   const { isOrganizer } = useAuth();
   const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
