@@ -1,9 +1,18 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { BarChart3, CalendarDays, Save, Shield, Ticket, User as UserIcon } from 'lucide-react';
+import {
+  BarChart3,
+  CalendarDays,
+  KeyRound,
+  Save,
+  Shield,
+  Ticket,
+  User as UserIcon,
+} from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
+import { authService } from '../services/authService';
 
 export function ProfilePage() {
   const { user, isOrganizer, updateProfile } = useAuth();
@@ -13,6 +22,12 @@ export function ProfilePage() {
   const [email, setEmail] = useState(user?.email ?? '');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   if (!user) return null;
 
@@ -31,6 +46,36 @@ export function ProfilePage() {
       setError(getErrorMessage(err, 'Failed to update profile.'));
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handlePasswordSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setPasswordError(null);
+
+    if (newPassword.length < 8) {
+      setPasswordError('New password must be at least 8 characters.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('New password and confirmation do not match.');
+      return;
+    }
+
+    setPasswordBusy(true);
+    try {
+      await authService.changePassword({
+        current_password: currentPassword,
+        new_password: newPassword,
+      });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      showToast('Password updated successfully.', 'success');
+    } catch (err) {
+      setPasswordError(getErrorMessage(err, 'Failed to update password.'));
+    } finally {
+      setPasswordBusy(false);
     }
   };
 
@@ -148,6 +193,86 @@ export function ProfilePage() {
             <button type="submit" disabled={submitting} className="btn-primary">
               <Save className="h-4 w-4" />
               {submitting ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div className="card mt-6 p-6 sm:p-8">
+        <div className="flex items-center gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400">
+            <KeyRound className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+              Security &amp; Password
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Update your account password using your current credentials.
+            </p>
+          </div>
+        </div>
+
+        {passwordError && (
+          <div className="mt-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300">
+            {passwordError}
+          </div>
+        )}
+
+        <form onSubmit={handlePasswordSubmit} className="mt-5 space-y-4">
+          <div>
+            <label htmlFor="current-password" className="mb-1.5 block text-sm font-medium">
+              Current Password
+            </label>
+            <input
+              id="current-password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              className="input-field"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="new-password" className="mb-1.5 block text-sm font-medium">
+                New Password
+              </label>
+              <input
+                id="new-password"
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="input-field"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="confirm-password" className="mb-1.5 block text-sm font-medium">
+                Confirm New Password
+              </label>
+              <input
+                id="confirm-password"
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="input-field"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <button type="submit" disabled={passwordBusy} className="btn-secondary">
+              <KeyRound className="h-4 w-4" />
+              {passwordBusy ? 'Updating...' : 'Update Password'}
             </button>
           </div>
         </form>

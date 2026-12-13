@@ -18,6 +18,11 @@ export interface UpdateProfilePayload {
   email?: string;
 }
 
+export interface ChangePasswordPayload {
+  current_password: string;
+  new_password: string;
+}
+
 export const authService = {
   async register(payload: RegisterPayload): Promise<AuthResponse> {
     const { data } = await api.post<AuthResponse>('/register', payload);
@@ -36,6 +41,11 @@ export const authService = {
 
   async updateMe(payload: UpdateProfilePayload): Promise<User> {
     const { data } = await api.put<User>('/me', payload);
+    return data;
+  },
+
+  async changePassword(payload: ChangePasswordPayload): Promise<{ message: string }> {
+    const { data } = await api.put<{ message: string }>('/me/password', payload);
     return data;
   },
 };
