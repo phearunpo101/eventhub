@@ -1,54 +1,87 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { LoadingSpinner } from './components/LoadingSpinner';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './hooks/useAuth';
 import { ToastProvider } from './hooks/useToast';
 import { MainLayout } from './layouts/MainLayout';
-import { AccessDeniedPage } from './pages/AccessDeniedPage';
-import { AttendeeDashboardPage } from './pages/AttendeeDashboardPage';
-import { CreateEventPage } from './pages/CreateEventPage';
-import { EditEventPage } from './pages/EditEventPage';
-import { EventAttendeesPage } from './pages/EventAttendeesPage';
-import { EventDetailPage } from './pages/EventDetailPage';
-import { EventsPage } from './pages/EventsPage';
-import { HomePage } from './pages/HomePage';
-import { LoginPage } from './pages/LoginPage';
-import { MyEventsPage } from './pages/MyEventsPage';
-import { OrganizerDashboardPage } from './pages/OrganizerDashboardPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { RegisterPage } from './pages/RegisterPage';
+
+const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })));
+const EventsPage = lazy(() =>
+  import('./pages/EventsPage').then((m) => ({ default: m.EventsPage }))
+);
+const EventDetailPage = lazy(() =>
+  import('./pages/EventDetailPage').then((m) => ({ default: m.EventDetailPage }))
+);
+const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+const RegisterPage = lazy(() =>
+  import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage }))
+);
+const ProfilePage = lazy(() =>
+  import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage }))
+);
+const AttendeeDashboardPage = lazy(() =>
+  import('./pages/AttendeeDashboardPage').then((m) => ({ default: m.AttendeeDashboardPage }))
+);
+const OrganizerDashboardPage = lazy(() =>
+  import('./pages/OrganizerDashboardPage').then((m) => ({ default: m.OrganizerDashboardPage }))
+);
+const MyEventsPage = lazy(() =>
+  import('./pages/MyEventsPage').then((m) => ({ default: m.MyEventsPage }))
+);
+const CreateEventPage = lazy(() =>
+  import('./pages/CreateEventPage').then((m) => ({ default: m.CreateEventPage }))
+);
+const EditEventPage = lazy(() =>
+  import('./pages/EditEventPage').then((m) => ({ default: m.EditEventPage }))
+);
+const EventAttendeesPage = lazy(() =>
+  import('./pages/EventAttendeesPage').then((m) => ({ default: m.EventAttendeesPage }))
+);
+const AccessDeniedPage = lazy(() =>
+  import('./pages/AccessDeniedPage').then((m) => ({ default: m.AccessDeniedPage }))
+);
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
+);
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <ToastProvider>
-        <AuthProvider>
-          <Routes>
-            <Route element={<MainLayout />}>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/events" element={<EventsPage />} />
-              <Route path="/events/:id" element={<EventDetailPage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
+    <ErrorBoundary>
+      <BrowserRouter>
+        <ToastProvider>
+          <AuthProvider>
+            <Suspense fallback={<LoadingSpinner label="Loading page..." />}>
+              <Routes>
+                <Route element={<MainLayout />}>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/events" element={<EventsPage />} />
+                  <Route path="/events/:id" element={<EventDetailPage />} />
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/register" element={<RegisterPage />} />
 
-              <Route element={<ProtectedRoute />}>
-                <Route path="/bookings" element={<AttendeeDashboardPage />} />
-                <Route path="/profile" element={<ProfilePage />} />
-                <Route path="/access-denied" element={<AccessDeniedPage />} />
-              </Route>
+                  <Route element={<ProtectedRoute />}>
+                    <Route path="/bookings" element={<AttendeeDashboardPage />} />
+                    <Route path="/profile" element={<ProfilePage />} />
+                    <Route path="/access-denied" element={<AccessDeniedPage />} />
+                  </Route>
 
-              <Route element={<ProtectedRoute requireOrganizer />}>
-                <Route path="/organizer/dashboard" element={<OrganizerDashboardPage />} />
-                <Route path="/organizer/events" element={<MyEventsPage />} />
-                <Route path="/organizer/events/new" element={<CreateEventPage />} />
-                <Route path="/organizer/events/:id/edit" element={<EditEventPage />} />
-                <Route path="/organizer/events/:id/attendees" element={<EventAttendeesPage />} />
-              </Route>
+                  <Route element={<ProtectedRoute requireOrganizer />}>
+                    <Route path="/organizer/dashboard" element={<OrganizerDashboardPage />} />
+                    <Route path="/organizer/events" element={<MyEventsPage />} />
+                    <Route path="/organizer/events/new" element={<CreateEventPage />} />
+                    <Route path="/organizer/events/:id/edit" element={<EditEventPage />} />
+                    <Route path="/organizer/events/:id/attendees" element={<EventAttendeesPage />} />
+                  </Route>
 
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Route>
-          </Routes>
-        </AuthProvider>
-      </ToastProvider>
-    </BrowserRouter>
+                  <Route path="*" element={<NotFoundPage />} />
+                </Route>
+              </Routes>
+            </Suspense>
+          </AuthProvider>
+        </ToastProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }
