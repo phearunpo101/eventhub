@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { CalendarDays, LogIn } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
 
@@ -10,6 +11,7 @@ interface LocationState {
 }
 
 export function LoginPage() {
+  useDocumentTitle('Log in');
   const { login } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();

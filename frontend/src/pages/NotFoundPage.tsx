@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
 import { Compass, Home, SearchX } from 'lucide-react';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export function NotFoundPage() {
+  useDocumentTitle('Page Not Found');
   return (
     <div className="mx-auto max-w-xl px-4 py-20 text-center sm:px-6 lg:px-8">
       <div className="card p-8 sm:p-10">

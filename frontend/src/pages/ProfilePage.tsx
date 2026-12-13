@@ -10,11 +10,13 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
 import { authService } from '../services/authService';
 
 export function ProfilePage() {
+  useDocumentTitle('Account Profile');
   const { user, isOrganizer, updateProfile } = useAuth();
   const { showToast } = useToast();
 

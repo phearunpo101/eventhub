@@ -5,6 +5,7 @@ import { ConfirmModal } from '../components/ConfirmModal';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useAuth } from '../hooks/useAuth';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
 import { eventService } from '../services/eventService';
@@ -12,6 +13,7 @@ import type { EventItem } from '../types';
 import { formatEventDate, formatPrice } from '../utils/formatters';
 
 export function MyEventsPage() {
+  useDocumentTitle('My Events');
   const { user } = useAuth();
   const { showToast } = useToast();
   const [events, setEvents] = useState<EventItem[]>([]);

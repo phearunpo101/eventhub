@@ -2,11 +2,13 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CalendarDays, UserPlus } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
 import type { UserRole } from '../types';
 
 export function RegisterPage() {
+  useDocumentTitle('Create Account');
   const { register } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();

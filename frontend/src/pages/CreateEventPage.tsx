@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { EventForm } from '../components/EventForm';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
 import { eventService } from '../services/eventService';
 import type { EventPayload } from '../types';
 
 export function CreateEventPage() {
+  useDocumentTitle('Create Event');
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [submitting, setSubmitting] = useState(false);

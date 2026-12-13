@@ -4,12 +4,14 @@ import { ArrowLeft } from 'lucide-react';
 import { EventForm } from '../components/EventForm';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useAuth } from '../hooks/useAuth';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
 import { eventService } from '../services/eventService';
 import type { EventItem, EventPayload } from '../types';
 
 export function EditEventPage() {
+  useDocumentTitle('Edit Event');
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Download, Mail, Search, Users } from 'lucide-react';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingSpinner } from '../components/LoadingSpinner';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
 import { eventService } from '../services/eventService';
@@ -19,6 +20,8 @@ export function EventAttendeesPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | BookingStatus>('all');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+
+  useDocumentTitle(event ? `${event.title} Attendees` : 'Event Attendees');
 
   useEffect(() => {
     const eventId = Number(id);

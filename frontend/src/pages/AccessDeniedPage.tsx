@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
 import { Compass, ShieldAlert, User as UserIcon } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 export function AccessDeniedPage() {
+  useDocumentTitle('Access Denied');
   const { user } = useAuth();
 
   return (
