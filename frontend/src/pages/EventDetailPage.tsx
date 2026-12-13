@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Calendar,
+  CalendarPlus,
   Check,
   CheckCircle2,
   Clock,
@@ -25,6 +26,7 @@ import { getErrorMessage } from '../services/api';
 import { bookingService } from '../services/bookingService';
 import { eventService } from '../services/eventService';
 import type { BookingItem, EventItem } from '../types';
+import { downloadEventIcs } from '../utils/calendar';
 import {
   formatEventDate,
   formatEventTime,
@@ -198,6 +200,17 @@ export function EventDetailPage() {
         </Link>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              downloadEventIcs(event);
+              showToast('Calendar invite (.ics) downloaded.', 'success');
+            }}
+            className="btn-secondary py-2 text-xs"
+          >
+            <CalendarPlus className="h-4 w-4" />
+            Add to Calendar
+          </button>
           <button type="button" onClick={handleShare} className="btn-secondary py-2 text-xs">
             {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Share2 className="h-4 w-4" />}
             {copied ? 'Copied' : 'Share'}
