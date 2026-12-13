@@ -56,3 +56,51 @@ def test_register_login_and_profile(client: TestClient) -> None:
     update_res = client.put("/me", json={"name": "Jane Updated"}, headers=headers)
     assert update_res.status_code == 200
     assert update_res.json()["name"] == "Jane Updated"
+
+
+def test_change_password_flow(client: TestClient) -> None:
+    reg = client.post(
+        "/register",
+        json={
+            "name": "Sam Security",
+            "email": "sam@example.com",
+            "password": "InitialPassword1!",
+            "role": "attendee",
+        },
+    )
+    assert reg.status_code == 201
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+    # Wrong current password -> 400
+    wrong_cur = client.put(
+        "/me/password",
+        json={"current_password": "WrongPassword1!", "new_password": "NewPassword2!"},
+        headers=headers,
+    )
+    assert wrong_cur.status_code == 400
+
+    # Same password -> 400
+    same_pw = client.put(
+        "/me/password",
+        json={"current_password": "InitialPassword1!", "new_password": "InitialPassword1!"},
+        headers=headers,
+    )
+    assert same_pw.status_code == 400
+
+    # Valid password change -> 200
+    ok_res = client.put(
+        "/me/password",
+        json={"current_password": "InitialPassword1!", "new_password": "NewPassword2!"},
+        headers=headers,
+    )
+    assert ok_res.status_code == 200
+
+    # Old password fails login, new password succeeds
+    assert (
+        client.post("/login", json={"email": "sam@example.com", "password": "InitialPassword1!"}).status_code
+        == 401
+    )
+    assert (
+        client.post("/login", json={"email": "sam@example.com", "password": "NewPassword2!"}).status_code
+        == 200
+    )
