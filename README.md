@@ -11,7 +11,7 @@ Full-stack Event Management Web Application built with **React**, **TypeScript**
 - [x] **Day 5**: Organizer dashboard, validation, and role-based access control
 - [x] **Day 6**: UI/UX polish, bug fixes, tests, and optimization
 - [x] **Day 7**: Final documentation, full Dockerization, and deployment guides
-- [] **Day 30**:
+- [ ] **Day 30**:
 ## Key Features
 
 - **Authentication & RBAC**: JWT + bcrypt auth with `attendee` and `organizer` roles, password change support, protected routes, and dedicated access-denied handling.
