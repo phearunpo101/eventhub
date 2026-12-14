@@ -7,7 +7,9 @@ from tests.conftest import register_and_get_headers
 def test_health_endpoint(client: TestClient) -> None:
     res = client.get("/health")
     assert res.status_code == 200
-    assert res.json()["status"] == "ok"
+    body = res.json()
+    assert body["status"] == "ok"
+    assert body["database"] == "connected"
 
 
 def test_capacity_cannot_drop_below_confirmed_bookings_and_delete_cascades(

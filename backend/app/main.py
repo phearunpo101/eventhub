@@ -1,11 +1,13 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.database.session import Base, engine
+from app.database.session import Base, engine, get_db
 from app.models import Booking, Event, User  # noqa: F401
 from app.routes import auth, bookings, events, organizer, users
 from app.utilities.exceptions import register_exception_handlers
@@ -44,8 +46,20 @@ def create_app() -> FastAPI:
     application.include_router(organizer.router)
 
     @application.get("/health", tags=["Health"])
-    def health_check() -> dict[str, str]:
-        return {"status": "ok", "service": settings.app_name}
+    def health_check(db: Session = Depends(get_db)) -> dict[str, str]:
+        try:
+            db.execute(text("SELECT 1"))
+        except Exception as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Database connection unavailable.",
+            ) from exc
+        return {
+            "status": "ok",
+            "service": settings.app_name,
+            "version": settings.app_version,
+            "database": "connected",
+        }
 
     return application
 
