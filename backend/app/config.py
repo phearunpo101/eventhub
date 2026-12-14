@@ -1,10 +1,12 @@
 from functools import lru_cache
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     app_name: str = "EventHub API"
-    app_version: str = "0.1.0"
+    app_version: str = "1.0.0"
+    environment: str = "development"
     database_url: str = "sqlite:///./eventhub.db"
     secret_key: str = "dev-secret-key-change-in-production-32bytes"
     algorithm: str = "HS256"
@@ -16,6 +18,17 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def normalize_database_url(cls, value: str) -> str:
+        if isinstance(value, str) and value.startswith("postgres://"):
+            return value.replace("postgres://", "postgresql://", 1)
+        return value
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment.strip().lower() == "production"
 
     @property
     def cors_origin_list(self) -> list[str]:
