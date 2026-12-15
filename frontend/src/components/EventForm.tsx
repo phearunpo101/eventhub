@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { EVENT_CATEGORIES, type EventPayload } from '../types';
+import { EVENT_CATEGORIES, type EventPayload, type EventStatus } from '../types';
 
 interface EventFormProps {
   initialValues?: Partial<EventPayload>;
@@ -30,6 +30,7 @@ export function EventForm({
   const [capacity, setCapacity] = useState(String(initialValues?.capacity ?? 50));
   const [price, setPrice] = useState(String(initialValues?.price ?? 0));
   const [imageUrl, setImageUrl] = useState(initialValues?.image_url ?? '');
+  const [status, setStatus] = useState<EventStatus>(initialValues?.status ?? 'published');
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const handleSubmit = async (e: FormEvent) => {
@@ -82,6 +83,7 @@ export function EventForm({
       capacity: parsedCapacity,
       price: parsedPrice,
       image_url: imageUrl.trim() || null,
+      status,
     });
   };
 
@@ -215,6 +217,22 @@ export function EventForm({
             onChange={(e) => setPrice(e.target.value)}
             className="input-field"
           />
+        </div>
+
+        <div className="sm:col-span-2">
+          <label htmlFor="event-status" className="mb-1.5 block text-sm font-medium">
+            Publication Status *
+          </label>
+          <select
+            id="event-status"
+            value={status}
+            onChange={(e) => setStatus(e.target.value as EventStatus)}
+            className="input-field"
+          >
+            <option value="published">Published (visible &amp; bookable)</option>
+            <option value="draft">Draft (hidden from public listing)</option>
+            <option value="cancelled">Cancelled (booking disabled)</option>
+          </select>
         </div>
 
         <div className="sm:col-span-2">

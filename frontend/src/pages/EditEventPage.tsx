@@ -111,6 +111,7 @@ export function EditEventPage() {
             capacity: event.capacity,
             price: Number(event.price),
             image_url: event.image_url,
+            status: event.status,
           }}
           submitLabel="Save Changes"
           submitting={submitting}
