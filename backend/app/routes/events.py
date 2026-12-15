@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.authentication.dependencies import require_organizer
 from app.database.session import get_db
+from app.models.event import EventStatus
 from app.models.user import User
 from app.schemas.event import EventCreate, EventResponse, EventUpdate, PaginatedEventsResponse
 from app.services import event_service
@@ -29,6 +30,7 @@ def list_events(
     free_only: bool = Query(default=False, description="Only return free events"),
     date_from: date | None = Query(default=None, description="Filter events on or after this date"),
     date_to: date | None = Query(default=None, description="Filter events on or before this date"),
+    event_status: EventStatus | None = Query(default=None, alias="status", description="Filter by event status"),
     sort_by: Literal["date_asc", "date_desc", "price_asc", "price_desc", "newest"] = Query(
         default="date_asc", description="Sort order for events"
     ),
@@ -46,6 +48,7 @@ def list_events(
         free_only=free_only,
         date_from=date_from,
         date_to=date_to,
+        event_status=event_status,
         sort_by=sort_by,
         page=page,
         limit=limit,

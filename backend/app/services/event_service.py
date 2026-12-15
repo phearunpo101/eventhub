@@ -6,7 +6,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.booking import Booking, BookingStatus
-from app.models.event import Event
+from app.models.event import Event, EventStatus
 from app.models.user import User
 from app.schemas.event import (
     EventCreate,
@@ -21,14 +21,14 @@ def _confirmed_booking_counts(db: Session, event_ids: list[int]) -> dict[int, in
     if not event_ids:
         return {}
     rows = db.execute(
-        select(Booking.event_id, func.count(Booking.id))
+        select(Booking.event_id, func.coalesce(func.sum(Booking.quantity), 0))
         .where(
             Booking.event_id.in_(event_ids),
             Booking.status == BookingStatus.CONFIRMED,
         )
         .group_by(Booking.event_id)
     ).all()
-    return {event_id: count for event_id, count in rows}
+    return {event_id: int(count or 0) for event_id, count in rows}
 
 
 def serialize_event(event: Event, booked_count: int) -> EventResponse:
@@ -45,6 +45,7 @@ def serialize_event(event: Event, booked_count: int) -> EventResponse:
         capacity=event.capacity,
         price=event.price,
         image_url=event.image_url,
+        status=event.status,
         organizer_id=event.organizer_id,
         organizer=OrganizerSummary.model_validate(event.organizer) if event.organizer else None,
         booked_count=booked_count,
@@ -63,6 +64,7 @@ def list_events(
     free_only: bool = False,
     date_from: date | None = None,
     date_to: date | None = None,
+    event_status: EventStatus | None = None,
     sort_by: str = "date_asc",
     page: int = 1,
     limit: int = 9,
@@ -95,6 +97,10 @@ def list_events(
         filters.append(Event.date >= date_from)
     if date_to is not None:
         filters.append(Event.date <= date_to)
+    if event_status is not None:
+        filters.append(Event.status == event_status)
+    elif organizer_id is None:
+        filters.append(Event.status == EventStatus.PUBLISHED)
 
     if filters:
         stmt = stmt.where(*filters)
@@ -156,6 +162,7 @@ def create_event(db: Session, organizer: User, payload: EventCreate) -> EventRes
         capacity=payload.capacity,
         price=payload.price,
         image_url=payload.image_url,
+        status=payload.status,
         organizer_id=organizer.id,
     )
     db.add(event)
