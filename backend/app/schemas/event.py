@@ -2,6 +2,7 @@ from datetime import date as DateType, datetime, time
 from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.models.event import EventStatus
 from app.utilities.constants import EVENT_CATEGORIES
 
 _CANONICAL_CATEGORIES = {cat.lower(): cat for cat in EVENT_CATEGORIES}
@@ -35,6 +36,7 @@ class EventBase(BaseModel):
     capacity: int = Field(..., gt=0, le=100000)
     price: Decimal = Field(..., ge=Decimal("0.00"), le=Decimal("999999.99"))
     image_url: str | None = Field(default=None, max_length=500)
+    status: EventStatus = EventStatus.PUBLISHED
 
     @field_validator("title", "description", "location")
     @classmethod
@@ -88,6 +90,7 @@ class EventUpdate(BaseModel):
     capacity: int | None = Field(default=None, gt=0, le=100000)
     price: Decimal | None = Field(default=None, ge=Decimal("0.00"), le=Decimal("999999.99"))
     image_url: str | None = Field(default=None, max_length=500)
+    status: EventStatus | None = None
 
     @field_validator("title", "description", "location")
     @classmethod
@@ -138,6 +141,7 @@ class EventResponse(BaseModel):
     capacity: int
     price: Decimal
     image_url: str | None
+    status: EventStatus = EventStatus.PUBLISHED
     organizer_id: int
     organizer: OrganizerSummary | None = None
     booked_count: int = 0

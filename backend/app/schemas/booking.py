@@ -7,6 +7,7 @@ from app.models.booking import BookingStatus
 
 class BookingCreate(BaseModel):
     event_id: int = Field(..., gt=0)
+    quantity: int = Field(default=1, ge=1, le=10)
 
 
 class BookingEventSummary(BaseModel):
@@ -35,7 +36,10 @@ class BookingResponse(BaseModel):
     id: int
     user_id: int
     event_id: int
+    quantity: int = 1
+    ticket_code: str | None = None
     booking_date: datetime
+    checked_in_at: datetime | None = None
     status: BookingStatus
     event: BookingEventSummary | None = None
     user: BookingAttendeeSummary | None = None

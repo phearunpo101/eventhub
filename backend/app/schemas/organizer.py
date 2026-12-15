@@ -3,6 +3,7 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict
 
 from app.models.booking import BookingStatus
+from app.models.event import EventStatus
 
 
 class OrganizerEventMetrics(BaseModel):
@@ -11,6 +12,7 @@ class OrganizerEventMetrics(BaseModel):
     category: str
     location: str
     date: DateType
+    status: EventStatus = EventStatus.PUBLISHED
     capacity: int
     price: Decimal
     booked_count: int
@@ -33,7 +35,10 @@ class EventAttendeeEntry(BaseModel):
     attendee_id: int
     attendee_name: str
     attendee_email: str
+    quantity: int = 1
+    ticket_code: str | None = None
     status: BookingStatus
     booking_date: datetime
+    checked_in_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
