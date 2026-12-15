@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 import enum
-from sqlalchemy import DateTime, Enum, ForeignKey
+from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.session import Base
@@ -25,10 +25,16 @@ class Booking(Base):
         nullable=False,
         index=True,
     )
+    quantity: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    ticket_code: Mapped[str | None] = mapped_column(String(32), unique=True, nullable=True, index=True)
     booking_date: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
         nullable=False,
+    )
+    checked_in_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
     )
     status: Mapped[BookingStatus] = mapped_column(
         Enum(BookingStatus, values_callable=lambda obj: [e.value for e in obj], name="booking_status"),
@@ -38,4 +44,3 @@ class Booking(Base):
 
     user = relationship("User", back_populates="bookings")
     event = relationship("Event", back_populates="bookings")
-
