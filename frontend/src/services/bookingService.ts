@@ -2,8 +2,11 @@ import { api } from './api';
 import type { AttendeeStats, BookingItem, BookingStatus } from '../types';
 
 export const bookingService = {
-  async create(eventId: number): Promise<BookingItem> {
-    const { data } = await api.post<BookingItem>('/bookings', { event_id: eventId });
+  async create(eventId: number, quantity = 1): Promise<BookingItem> {
+    const { data } = await api.post<BookingItem>('/bookings', {
+      event_id: eventId,
+      quantity,
+    });
     return data;
   },
 

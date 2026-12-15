@@ -19,4 +19,14 @@ export const organizerService = {
     );
     return data;
   },
+
+  async toggleAttendeeCheckIn(
+    eventId: number,
+    bookingId: number
+  ): Promise<EventAttendeeEntry> {
+    const { data } = await api.post<EventAttendeeEntry>(
+      `/organizer/events/${eventId}/attendees/${bookingId}/checkin`
+    );
+    return data;
+  },
 };

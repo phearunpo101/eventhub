@@ -20,6 +20,8 @@ export interface OrganizerSummary {
   email: string;
 }
 
+export type EventStatus = 'draft' | 'published' | 'cancelled';
+
 export interface EventItem {
   id: number;
   title: string;
@@ -32,6 +34,7 @@ export interface EventItem {
   capacity: number;
   price: string;
   image_url: string | null;
+  status: EventStatus;
   organizer_id: number;
   organizer: OrganizerSummary | null;
   booked_count: number;
@@ -58,6 +61,7 @@ export interface EventPayload {
   capacity: number;
   price: number;
   image_url?: string | null;
+  status?: EventStatus;
 }
 
 export const EVENT_CATEGORIES = [
@@ -89,7 +93,10 @@ export interface BookingItem {
   id: number;
   user_id: number;
   event_id: number;
+  quantity: number;
+  ticket_code: string | null;
   booking_date: string;
+  checked_in_at: string | null;
   status: BookingStatus;
   event: BookingEventSummary | null;
   user: OrganizerSummary | null;
@@ -108,6 +115,7 @@ export interface OrganizerEventMetrics {
   category: string;
   location: string;
   date: string;
+  status: EventStatus;
   capacity: number;
   price: string;
   booked_count: number;
@@ -130,6 +138,9 @@ export interface EventAttendeeEntry {
   attendee_id: number;
   attendee_name: string;
   attendee_email: string;
+  quantity: number;
+  ticket_code: string | null;
   status: BookingStatus;
   booking_date: string;
+  checked_in_at: string | null;
 }
