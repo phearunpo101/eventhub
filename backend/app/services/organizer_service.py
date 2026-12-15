@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
 from fastapi import HTTPException, status
@@ -27,14 +27,14 @@ def get_organizer_dashboard(db: Session, organizer: User) -> OrganizerDashboardR
     booking_counts: dict[int, int] = {}
     if event_ids:
         rows = db.execute(
-            select(Booking.event_id, func.count(Booking.id))
+            select(Booking.event_id, func.coalesce(func.sum(Booking.quantity), 0))
             .where(
                 Booking.event_id.in_(event_ids),
                 Booking.status == BookingStatus.CONFIRMED,
             )
             .group_by(Booking.event_id)
         ).all()
-        booking_counts = {event_id: count for event_id, count in rows}
+        booking_counts = {event_id: int(count or 0) for event_id, count in rows}
 
     today = date.today()
     upcoming_events = 0
@@ -63,6 +63,7 @@ def get_organizer_dashboard(db: Session, organizer: User) -> OrganizerDashboardR
                 category=event.category,
                 location=event.location,
                 date=event.date,
+                status=event.status,
                 capacity=event.capacity,
                 price=event.price,
                 booked_count=booked,
@@ -83,6 +84,20 @@ def get_organizer_dashboard(db: Session, organizer: User) -> OrganizerDashboardR
         total_revenue=total_revenue.quantize(Decimal("0.01")),
         average_occupancy_rate=average_occupancy,
         events=event_metrics,
+    )
+
+
+def _serialize_attendee_entry(booking: Booking) -> EventAttendeeEntry:
+    return EventAttendeeEntry(
+        booking_id=booking.id,
+        attendee_id=booking.user_id,
+        attendee_name=booking.user.name if booking.user else "Unknown",
+        attendee_email=booking.user.email if booking.user else "",
+        quantity=booking.quantity,
+        ticket_code=booking.ticket_code,
+        status=booking.status,
+        booking_date=booking.booking_date,
+        checked_in_at=booking.checked_in_at,
     )
 
 
@@ -108,15 +123,42 @@ def list_event_attendees(
         stmt = stmt.where(Booking.status == status_filter)
 
     bookings = db.scalars(stmt.order_by(Booking.booking_date.desc(), Booking.id.desc())).all()
+    return [_serialize_attendee_entry(booking) for booking in bookings]
 
-    return [
-        EventAttendeeEntry(
-            booking_id=booking.id,
-            attendee_id=booking.user_id,
-            attendee_name=booking.user.name if booking.user else "Unknown",
-            attendee_email=booking.user.email if booking.user else "",
-            status=booking.status,
-            booking_date=booking.booking_date,
+
+def toggle_attendee_checkin(
+    db: Session,
+    event_id: int,
+    booking_id: int,
+    organizer: User,
+) -> EventAttendeeEntry:
+    event = get_event_or_404(db, event_id)
+    if event.organizer_id != organizer.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not authorized to manage check-in for this event.",
         )
-        for booking in bookings
-    ]
+
+    booking = db.scalar(
+        select(Booking)
+        .options(joinedload(Booking.user))
+        .where(Booking.id == booking_id, Booking.event_id == event.id)
+    )
+    if not booking:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Booking not found for this event.",
+        )
+    if booking.status != BookingStatus.CONFIRMED:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only confirmed bookings can be checked in.",
+        )
+
+    booking.checked_in_at = (
+        None if booking.checked_in_at is not None else datetime.now(timezone.utc)
+    )
+    db.add(booking)
+    db.commit()
+    db.refresh(booking)
+    return _serialize_attendee_entry(booking)

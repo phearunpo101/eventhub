@@ -32,3 +32,21 @@ def get_event_attendees(
         organizer=organizer,
         status_filter=booking_status,
     )
+
+
+@router.post(
+    "/events/{event_id}/attendees/{booking_id}/checkin",
+    response_model=EventAttendeeEntry,
+)
+def toggle_attendee_checkin(
+    event_id: int,
+    booking_id: int,
+    organizer: User = Depends(require_organizer),
+    db: Session = Depends(get_db),
+) -> EventAttendeeEntry:
+    return organizer_service.toggle_attendee_checkin(
+        db=db,
+        event_id=event_id,
+        booking_id=booking_id,
+        organizer=organizer,
+    )
