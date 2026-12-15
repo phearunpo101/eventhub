@@ -1,11 +1,12 @@
 from datetime import date
+import secrets
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.booking import Booking, BookingStatus
-from app.models.event import Event
+from app.models.event import Event, EventStatus
 from app.models.user import User
 from app.schemas.booking import AttendeeDashboardStats, BookingResponse
 from app.services.event_service import get_event_or_404
@@ -15,10 +16,14 @@ def _serialize_booking(booking: Booking) -> BookingResponse:
     return BookingResponse.model_validate(booking)
 
 
+def _generate_ticket_code(event_id: int) -> str:
+    return f"EH-{event_id:04d}-{secrets.token_hex(3).upper()}"
+
+
 def _confirmed_count_for_event(db: Session, event_id: int) -> int:
-    return (
+    return int(
         db.scalar(
-            select(func.count(Booking.id)).where(
+            select(func.coalesce(func.sum(Booking.quantity), 0)).where(
                 Booking.event_id == event_id,
                 Booking.status == BookingStatus.CONFIRMED,
             )
@@ -27,13 +32,19 @@ def _confirmed_count_for_event(db: Session, event_id: int) -> int:
     )
 
 
-def create_booking(db: Session, user: User, event_id: int) -> BookingResponse:
+def create_booking(db: Session, user: User, event_id: int, quantity: int = 1) -> BookingResponse:
     event: Event = get_event_or_404(db, event_id)
 
     if event.organizer_id == user.id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Organizers cannot book their own events.",
+        )
+
+    if event.status != EventStatus.PUBLISHED:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Cannot book an event with status '{event.status.value}'.",
         )
 
     if event.date < date.today():
@@ -56,15 +67,23 @@ def create_booking(db: Session, user: User, event_id: int) -> BookingResponse:
         )
 
     booked_count = _confirmed_count_for_event(db, event.id)
-    if booked_count >= event.capacity:
+    remaining = max(event.capacity - booked_count, 0)
+    if remaining <= 0:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="This event is sold out.",
+        )
+    if quantity > remaining:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Only {remaining} seat(s) remaining for this event.",
         )
 
     booking = Booking(
         user_id=user.id,
         event_id=event.id,
+        quantity=quantity,
+        ticket_code=_generate_ticket_code(event.id),
         status=BookingStatus.CONFIRMED,
     )
     db.add(booking)
