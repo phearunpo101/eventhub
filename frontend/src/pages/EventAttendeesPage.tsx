@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Download, Mail, Search, Users } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Circle, Download, Mail, Search, Users } from 'lucide-react';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -20,6 +20,7 @@ export function EventAttendeesPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | BookingStatus>('all');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [togglingId, setTogglingId] = useState<number | null>(null);
 
   useDocumentTitle(event ? `${event.title} Attendees` : 'Event Attendees');
 
@@ -57,7 +58,8 @@ export function EventAttendeesPage() {
       if (
         term &&
         !entry.attendee_name.toLowerCase().includes(term) &&
-        !entry.attendee_email.toLowerCase().includes(term)
+        !entry.attendee_email.toLowerCase().includes(term) &&
+        !(entry.ticket_code ?? '').toLowerCase().includes(term)
       ) {
         return false;
       }
@@ -65,13 +67,45 @@ export function EventAttendeesPage() {
     });
   }, [attendees, statusFilter, search]);
 
+  const checkedInSeats = useMemo(
+    () =>
+      attendees
+        .filter((a) => a.status === 'confirmed' && a.checked_in_at !== null)
+        .reduce((sum, a) => sum + (a.quantity || 1), 0),
+    [attendees]
+  );
+
+  const handleToggleCheckIn = async (entry: EventAttendeeEntry) => {
+    if (!event) return;
+    setTogglingId(entry.booking_id);
+    try {
+      const updated = await organizerService.toggleAttendeeCheckIn(event.id, entry.booking_id);
+      setAttendees((prev) =>
+        prev.map((item) => (item.booking_id === updated.booking_id ? updated : item))
+      );
+      showToast(
+        updated.checked_in_at
+          ? `${updated.attendee_name} checked in.`
+          : `Check-in undone for ${updated.attendee_name}.`,
+        'success'
+      );
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Failed to update check-in status.'), 'error');
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
   const handleExportCsv = () => {
-    const headers = ['Booking ID', 'Name', 'Email', 'Status', 'Booking Date'];
+    const headers = ['Booking ID', 'Ticket Code', 'Name', 'Email', 'Quantity', 'Status', 'Checked In', 'Booking Date'];
     const rows = filteredAttendees.map((entry) => [
       String(entry.booking_id),
+      entry.ticket_code ?? '',
       `"${entry.attendee_name.replace(/"/g, '""')}"`,
       `"${entry.attendee_email.replace(/"/g, '""')}"`,
+      String(entry.quantity || 1),
       entry.status,
+      entry.checked_in_at ?? '',
       entry.booking_date,
     ]);
     const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
@@ -105,7 +139,10 @@ export function EventAttendeesPage() {
           {event && (
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
               {formatEventDate(event.date)} · {event.location} · {event.booked_count} /{' '}
-              {event.capacity} seats confirmed
+              {event.capacity} seats confirmed ·{' '}
+              <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                {checkedInSeats} checked in
+              </span>
             </p>
           )}
         </div>
@@ -128,7 +165,7 @@ export function EventAttendeesPage() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search attendees by name or email..."
+            placeholder="Search by attendee name, email, or ticket code..."
             aria-label="Search attendees"
             className="input-field pl-10"
           />
@@ -158,49 +195,74 @@ export function EventAttendeesPage() {
             <table className="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-800">
               <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-900/60 dark:text-slate-400">
                 <tr>
-                  <th className="px-5 py-3.5">Booking #</th>
+                  <th className="px-5 py-3.5">Ticket</th>
                   <th className="px-5 py-3.5">Attendee</th>
+                  <th className="px-5 py-3.5">Qty</th>
                   <th className="px-5 py-3.5">Status</th>
-                  <th className="px-5 py-3.5">Booked On</th>
+                  <th className="px-5 py-3.5 text-right">Check-In</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {filteredAttendees.map((entry) => (
-                  <tr key={entry.booking_id}>
-                    <td className="whitespace-nowrap px-5 py-4 font-mono text-xs text-slate-500">
-                      #{entry.booking_id}
-                    </td>
-                    <td className="px-5 py-4">
-                      <p className="font-semibold text-slate-900 dark:text-white">
-                        {entry.attendee_name}
-                      </p>
-                      <p className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
-                        <Mail className="h-3.5 w-3.5" />
-                        {entry.attendee_email}
-                      </p>
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-4">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
-                          entry.status === 'confirmed'
-                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                            : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
-                        }`}
-                      >
-                        {entry.status}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-5 py-4 text-xs text-slate-500 dark:text-slate-400">
-                      {new Date(entry.booking_date).toLocaleString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                        hour: 'numeric',
-                        minute: '2-digit',
-                      })}
-                    </td>
-                  </tr>
-                ))}
+                {filteredAttendees.map((entry) => {
+                  const isCheckedIn = entry.checked_in_at !== null;
+                  return (
+                    <tr key={entry.booking_id}>
+                      <td className="whitespace-nowrap px-5 py-4 font-mono text-xs text-slate-600 dark:text-slate-300">
+                        {entry.ticket_code ?? `#${entry.booking_id}`}
+                      </td>
+                      <td className="px-5 py-4">
+                        <p className="font-semibold text-slate-900 dark:text-white">
+                          {entry.attendee_name}
+                        </p>
+                        <p className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+                          <Mail className="h-3.5 w-3.5" />
+                          {entry.attendee_email}
+                        </p>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-700 dark:text-slate-200">
+                        {entry.quantity || 1}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
+                            entry.status === 'confirmed'
+                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                              : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                          }`}
+                        >
+                          {entry.status}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4 text-right">
+                        {entry.status === 'confirmed' ? (
+                          <button
+                            type="button"
+                            disabled={togglingId === entry.booking_id}
+                            onClick={() => handleToggleCheckIn(entry)}
+                            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                              isCheckedIn
+                                ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                            }`}
+                          >
+                            {isCheckedIn ? (
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                            ) : (
+                              <Circle className="h-3.5 w-3.5" />
+                            )}
+                            {togglingId === entry.booking_id
+                              ? 'Saving...'
+                              : isCheckedIn
+                                ? 'Checked In'
+                                : 'Check In'}
+                          </button>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
