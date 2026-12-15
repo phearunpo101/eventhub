@@ -43,6 +43,7 @@ export function EventDetailPage() {
 
   const [event, setEvent] = useState<EventItem | null>(null);
   const [existingBooking, setExistingBooking] = useState<BookingItem | null>(null);
+  const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
   const [bookingBusy, setBookingBusy] = useState(false);
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
@@ -108,18 +109,21 @@ export function EventDetailPage() {
 
     setBookingBusy(true);
     try {
-      const created = await bookingService.create(event.id);
+      const created = await bookingService.create(event.id, quantity);
       setExistingBooking(created);
       setEvent((prev) =>
         prev
           ? {
               ...prev,
-              booked_count: prev.booked_count + 1,
-              available_seats: Math.max(prev.available_seats - 1, 0),
+              booked_count: prev.booked_count + created.quantity,
+              available_seats: Math.max(prev.available_seats - created.quantity, 0),
             }
           : prev
       );
-      showToast('Seat reserved! Your booking is confirmed.', 'success');
+      showToast(
+        `${created.quantity} seat${created.quantity > 1 ? 's' : ''} reserved! Your booking is confirmed.`,
+        'success'
+      );
     } catch (err) {
       showToast(getErrorMessage(err, 'Unable to reserve a seat.'), 'error');
     } finally {
@@ -132,14 +136,15 @@ export function EventDetailPage() {
 
     setBookingBusy(true);
     try {
+      const releasedQty = existingBooking.quantity ?? 1;
       await bookingService.cancel(existingBooking.id);
       setExistingBooking(null);
       setEvent((prev) =>
         prev
           ? {
               ...prev,
-              booked_count: Math.max(prev.booked_count - 1, 0),
-              available_seats: Math.min(prev.available_seats + 1, prev.capacity),
+              booked_count: Math.max(prev.booked_count - releasedQty, 0),
+              available_seats: Math.min(prev.available_seats + releasedQty, prev.capacity),
             }
           : prev
       );
@@ -185,6 +190,9 @@ export function EventDetailPage() {
   const isOwner = user?.id === event.organizer_id;
   const soldOut = event.available_seats <= 0;
   const past = isPastEvent(event.date);
+  const notPublished = event.status !== 'published';
+  const maxSelectableQty = Math.max(1, Math.min(10, event.available_seats));
+  const unitPrice = Number(event.price) || 0;
   const bookedPercent =
     event.capacity > 0 ? Math.min(100, Math.round((event.booked_count / event.capacity) * 100)) : 0;
 
@@ -370,21 +378,58 @@ export function EventDetailPage() {
                   )}
                 </>
               ) : (
-                <button
-                  type="button"
-                  disabled={soldOut || past || bookingBusy}
-                  onClick={handleBookSeat}
-                  className="btn-primary w-full"
-                >
-                  <Ticket className="h-4 w-4" />
-                  {bookingBusy
-                    ? 'Reserving...'
-                    : past
-                      ? 'Event Ended'
-                      : soldOut
-                        ? 'Sold Out'
-                        : 'Reserve a Seat'}
-                </button>
+                <>
+                  {!soldOut && !past && !notPublished && (
+                    <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-900/60">
+                      <label
+                        htmlFor="ticket-qty"
+                        className="font-semibold text-slate-700 dark:text-slate-300"
+                      >
+                        Tickets
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <select
+                          id="ticket-qty"
+                          value={Math.min(quantity, maxSelectableQty)}
+                          onChange={(e) => setQuantity(Number(e.target.value))}
+                          className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                        >
+                          {Array.from({ length: maxSelectableQty }, (_, idx) => idx + 1).map(
+                            (num) => (
+                              <option key={num} value={num}>
+                                {num}
+                              </option>
+                            )
+                          )}
+                        </select>
+                        {unitPrice > 0 && (
+                          <span className="font-bold text-slate-900 dark:text-white">
+                            {formatPrice(unitPrice * Math.min(quantity, maxSelectableQty))}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    disabled={soldOut || past || notPublished || bookingBusy}
+                    onClick={handleBookSeat}
+                    className="btn-primary w-full"
+                  >
+                    <Ticket className="h-4 w-4" />
+                    {bookingBusy
+                      ? 'Reserving...'
+                      : notPublished
+                        ? event.status === 'cancelled'
+                          ? 'Event Cancelled'
+                          : 'Draft Event'
+                        : past
+                          ? 'Event Ended'
+                          : soldOut
+                            ? 'Sold Out'
+                            : `Reserve ${quantity} ${quantity === 1 ? 'Seat' : 'Seats'}`}
+                  </button>
+                </>
               )}
             </div>
           </div>

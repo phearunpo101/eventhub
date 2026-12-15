@@ -21,7 +21,10 @@ export function TicketModal({ booking, onClose }: TicketModalProps) {
   if (!booking || !booking.event) return null;
 
   const { event } = booking;
-  const ticketCode = `EH-${String(event.id).padStart(4, '0')}-${String(booking.id).padStart(5, '0')}`;
+  const ticketCode =
+    booking.ticket_code ??
+    `EH-${String(event.id).padStart(4, '0')}-${String(booking.id).padStart(5, '0')}`;
+  const totalPrice = (Number(event.price) || 0) * (booking.quantity || 1);
 
   return (
     <div
@@ -90,9 +93,11 @@ export function TicketModal({ booking, onClose }: TicketModalProps) {
               </p>
             </div>
             <div className="text-right">
-              <p className="font-semibold uppercase tracking-wide text-slate-400">Price Paid</p>
+              <p className="font-semibold uppercase tracking-wide text-slate-400">
+                {booking.quantity > 1 ? `${booking.quantity} Tickets` : 'Price Paid'}
+              </p>
               <p className="mt-0.5 font-semibold text-slate-900 dark:text-white">
-                {formatPrice(event.price)}
+                {formatPrice(totalPrice)}
               </p>
             </div>
           </div>

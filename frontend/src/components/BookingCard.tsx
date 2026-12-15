@@ -64,7 +64,8 @@ export function BookingCard({ booking, cancelling, onCancel }: BookingCardProps)
               </span>
             )}
             <span className="text-xs font-medium text-slate-400">
-              Ref #{booking.id} · Booked {bookedOn}
+              {booking.ticket_code ?? `Ref #${booking.id}`} · {booking.quantity ?? 1}{' '}
+              {(booking.quantity ?? 1) === 1 ? 'ticket' : 'tickets'} · Booked {bookedOn}
             </span>
           </div>
 
