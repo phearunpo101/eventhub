@@ -70,6 +70,9 @@ export function Navbar() {
               <NavLink to="/bookings" className={navLinkClass}>
                 My Bookings
               </NavLink>
+              <NavLink to="/saved" className={navLinkClass}>
+                Saved
+              </NavLink>
               <NavLink to="/profile" className={navLinkClass}>
                 Profile
               </NavLink>
@@ -185,6 +188,13 @@ export function Navbar() {
                   onClick={() => setMobileOpen(false)}
                 >
                   My Bookings
+                </NavLink>
+                <NavLink
+                  to="/saved"
+                  className={navLinkClass}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Saved
                 </NavLink>
                 <NavLink to="/profile" className={navLinkClass} onClick={() => setMobileOpen(false)}>
                   Profile

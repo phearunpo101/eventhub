@@ -24,6 +24,9 @@ const ProfilePage = lazy(() =>
 const AttendeeDashboardPage = lazy(() =>
   import('./pages/AttendeeDashboardPage').then((m) => ({ default: m.AttendeeDashboardPage }))
 );
+const SavedEventsPage = lazy(() =>
+  import('./pages/SavedEventsPage').then((m) => ({ default: m.SavedEventsPage }))
+);
 const OrganizerDashboardPage = lazy(() =>
   import('./pages/OrganizerDashboardPage').then((m) => ({ default: m.OrganizerDashboardPage }))
 );
@@ -63,6 +66,7 @@ export default function App() {
 
                   <Route element={<ProtectedRoute />}>
                     <Route path="/bookings" element={<AttendeeDashboardPage />} />
+                    <Route path="/saved" element={<SavedEventsPage />} />
                     <Route path="/profile" element={<ProfilePage />} />
                     <Route path="/access-denied" element={<AccessDeniedPage />} />
                   </Route>
