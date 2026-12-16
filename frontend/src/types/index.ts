@@ -144,3 +144,15 @@ export interface EventAttendeeEntry {
   booking_date: string;
   checked_in_at: string | null;
 }
+
+export interface WaitlistStatus {
+  event_id: number;
+  on_waitlist: boolean;
+  position: number | null;
+  total_waitlisted: number;
+}
+
+export interface FavoriteToggleResponse {
+  event_id: number;
+  is_favorited: boolean;
+}
