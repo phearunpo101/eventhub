@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   Clock,
   Edit3,
+  Heart,
+  Hourglass,
   Mail,
   MapPin,
   Share2,
@@ -25,7 +27,9 @@ import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
 import { bookingService } from '../services/bookingService';
 import { eventService } from '../services/eventService';
-import type { BookingItem, EventItem } from '../types';
+import { favoriteService } from '../services/favoriteService';
+import { waitlistService } from '../services/waitlistService';
+import type { BookingItem, EventItem, WaitlistStatus } from '../types';
 import { downloadEventIcs } from '../utils/calendar';
 import {
   formatEventDate,
@@ -43,6 +47,10 @@ export function EventDetailPage() {
 
   const [event, setEvent] = useState<EventItem | null>(null);
   const [existingBooking, setExistingBooking] = useState<BookingItem | null>(null);
+  const [waitlistStatus, setWaitlistStatus] = useState<WaitlistStatus | null>(null);
+  const [isFavorited, setIsFavorited] = useState(false);
+  const [favoriteBusy, setFavoriteBusy] = useState(false);
+  const [waitlistBusy, setWaitlistBusy] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
   const [bookingBusy, setBookingBusy] = useState(false);
@@ -72,16 +80,27 @@ export function EventDetailPage() {
 
         if (isAuthenticated) {
           try {
-            const myBookings = await bookingService.listMine('confirmed');
+            const [myBookings, favIds, wlStatus] = await Promise.all([
+              bookingService.listMine('confirmed'),
+              favoriteService.listIds(),
+              waitlistService.getStatus(eventId),
+            ]);
             if (active) {
               const matched = myBookings.find((item) => item.event_id === eventId) ?? null;
               setExistingBooking(matched);
+              setIsFavorited(favIds.includes(eventId));
+              setWaitlistStatus(wlStatus);
             }
           } catch {
-            if (active) setExistingBooking(null);
+            if (active) {
+              setExistingBooking(null);
+              setWaitlistStatus(null);
+            }
           }
         } else {
           setExistingBooking(null);
+          setIsFavorited(false);
+          setWaitlistStatus(null);
         }
       } catch (err) {
         if (!active) return;
@@ -168,6 +187,54 @@ export function EventDetailPage() {
     }
   };
 
+  const handleToggleFavorite = async () => {
+    if (!event) return;
+    if (!isAuthenticated) {
+      showToast('Please log in to save events.', 'info');
+      navigate('/login', { state: { from: `/events/${event.id}` } });
+      return;
+    }
+    setFavoriteBusy(true);
+    try {
+      const res = await favoriteService.toggle(event.id);
+      setIsFavorited(res.is_favorited);
+      showToast(
+        res.is_favorited ? 'Saved to your favorites.' : 'Removed from saved events.',
+        'info'
+      );
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Unable to update saved status.'), 'error');
+    } finally {
+      setFavoriteBusy(false);
+    }
+  };
+
+  const handleWaitlistToggle = async () => {
+    if (!event) return;
+    if (!isAuthenticated) {
+      showToast('Please log in to join the waitlist.', 'info');
+      navigate('/login', { state: { from: `/events/${event.id}` } });
+      return;
+    }
+    setWaitlistBusy(true);
+    try {
+      const res = waitlistStatus?.on_waitlist
+        ? await waitlistService.leave(event.id)
+        : await waitlistService.join(event.id);
+      setWaitlistStatus(res);
+      showToast(
+        res.on_waitlist
+          ? `Added to waitlist (#${res.position} of ${res.total_waitlisted}).`
+          : 'Removed from waitlist.',
+        res.on_waitlist ? 'success' : 'info'
+      );
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Unable to update waitlist status.'), 'error');
+    } finally {
+      setWaitlistBusy(false);
+    }
+  };
+
   if (loading) return <LoadingSpinner label="Loading event details..." />;
 
   if (notFound || !event) {
@@ -207,7 +274,20 @@ export function EventDetailPage() {
           Back to all events
         </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={favoriteBusy}
+            onClick={handleToggleFavorite}
+            className={`btn-secondary py-2 text-xs ${
+              isFavorited
+                ? 'border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-400'
+                : ''
+            }`}
+          >
+            <Heart className={`h-4 w-4 ${isFavorited ? 'fill-current' : ''}`} />
+            {isFavorited ? 'Saved' : 'Save'}
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -410,25 +490,52 @@ export function EventDetailPage() {
                       </div>
                     </div>
                   )}
-                  <button
-                    type="button"
-                    disabled={soldOut || past || notPublished || bookingBusy}
-                    onClick={handleBookSeat}
-                    className="btn-primary w-full"
-                  >
-                    <Ticket className="h-4 w-4" />
-                    {bookingBusy
-                      ? 'Reserving...'
-                      : notPublished
-                        ? event.status === 'cancelled'
-                          ? 'Event Cancelled'
-                          : 'Draft Event'
-                        : past
-                          ? 'Event Ended'
-                          : soldOut
-                            ? 'Sold Out'
+                  {soldOut && !past && !notPublished ? (
+                    <div className="space-y-2">
+                      {waitlistStatus?.on_waitlist && (
+                        <div className="flex items-center justify-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+                          <Hourglass className="h-3.5 w-3.5" />
+                          Waitlist position #{waitlistStatus.position} of{' '}
+                          {waitlistStatus.total_waitlisted}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        disabled={waitlistBusy}
+                        onClick={handleWaitlistToggle}
+                        className={
+                          waitlistStatus?.on_waitlist
+                            ? 'btn-secondary w-full'
+                            : 'btn-primary w-full'
+                        }
+                      >
+                        <Hourglass className="h-4 w-4" />
+                        {waitlistBusy
+                          ? 'Updating...'
+                          : waitlistStatus?.on_waitlist
+                            ? 'Leave Waitlist'
+                            : 'Join Sold-Out Waitlist'}
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={soldOut || past || notPublished || bookingBusy}
+                      onClick={handleBookSeat}
+                      className="btn-primary w-full"
+                    >
+                      <Ticket className="h-4 w-4" />
+                      {bookingBusy
+                        ? 'Reserving...'
+                        : notPublished
+                          ? event.status === 'cancelled'
+                            ? 'Event Cancelled'
+                            : 'Draft Event'
+                          : past
+                            ? 'Event Ended'
                             : `Reserve ${quantity} ${quantity === 1 ? 'Seat' : 'Seats'}`}
-                  </button>
+                    </button>
+                  )}
                 </>
               )}
             </div>
