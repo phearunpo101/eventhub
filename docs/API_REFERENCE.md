@@ -49,3 +49,19 @@ All protected routes expect an `Authorization: Bearer <access_token>` header.
 | `GET` | `/organizer/dashboard` | Organizer | Aggregate KPIs (events, bookings, revenue, occupancy) and per-event metrics |
 | `GET` | `/organizer/events/{event_id}/attendees` | Organizer (Owner) | List event attendees with quantity, ticket code, check-in timestamp, and optional `status` filter |
 | `POST` | `/organizer/events/{event_id}/attendees/{booking_id}/checkin` | Organizer (Owner) | Toggle attendee check-in status (`checked_in_at`) for a confirmed booking |
+
+## Waitlist
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/events/{event_id}/waitlist/status` | Authenticated | Check if the current user is on the waitlist and their queue position |
+| `POST` | `/events/{event_id}/waitlist` | Authenticated | Join the waitlist for a sold-out published event |
+| `DELETE` | `/events/{event_id}/waitlist` | Authenticated | Leave the waitlist for an event |
+
+## Saved / Favorite Events
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/favorites` | Authenticated | List all bookmarked events for the current user |
+| `GET` | `/favorites/ids` | Authenticated | List bookmarked event IDs for fast UI state lookup |
+| `POST` | `/favorites/{event_id}` | Authenticated | Toggle bookmark status for an event |

@@ -4,12 +4,13 @@
 - [x] **Event Status & Lifecycle**: `draft`, `published`, and `cancelled` states for events, with public discovery filtering and organizer status controls.
 - [x] **Multi-Ticket Booking (`quantity`)**: Allow attendees to reserve multiple seats per booking (up to 10) with quantity-aware capacity and revenue math.
 - [x] **Ticket Codes & Organizer Check-In**: Generate unique server-side ticket codes (`EH-XXXX-XXXX`) and add live attendee check-in (`checked_in_at`) on `EventAttendeesPage`.
-- [ ] **Waitlist & Banner Uploads**: Sold-out waitlist queue and direct event banner image uploads.
+- [x] **Sold-Out Waitlist Queue**: Allow attendees to join/leave a waitlist when an event sells out with live queue position tracking.
+- [ ] **Banner Image Uploads**: Direct event banner image uploads (S3/R2 or static storage).
 
 ## Week 2 — Engagement, Notifications & Search Polish
 - [ ] **Email Notifications**: Booking confirmation, cancellation, and reminder emails via background tasks.
 - [ ] **Event Reviews & Ratings**: Verified past-attendee ratings and reviews displayed on event cards and detail pages.
-- [ ] **Saved / Favorite Events**: Bookmarking (`POST /favorites`) for quick access to saved events.
+- [x] **Saved / Favorite Events**: Bookmarking (`POST /favorites/{event_id}`) and dedicated `/saved` page for quick access to bookmarked events.
 - [ ] **Rich Organizer Analytics**: Booking trends over time, category breakdown, and check-in rate visualizations.
 
 ## Week 3 — Payments, Security & Production Hardening
