@@ -1,6 +1,16 @@
 from app.models.booking import Booking, BookingStatus
-from app.models.event import Event
+from app.models.event import Event, EventStatus
+from app.models.favorite import FavoriteEvent
 from app.models.user import User, UserRole
+from app.models.waitlist import WaitlistEntry
 
-__all__ = ["User", "UserRole", "Event", "Booking", "BookingStatus"]
-
+__all__ = [
+    "User",
+    "UserRole",
+    "Event",
+    "EventStatus",
+    "Booking",
+    "BookingStatus",
+    "WaitlistEntry",
+    "FavoriteEvent",
+]
