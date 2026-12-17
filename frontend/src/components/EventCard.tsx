@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Calendar, Clock, MapPin, Users } from 'lucide-react';
+import { ArrowUpRight, Calendar, Clock, MapPin, Users } from 'lucide-react';
 import type { EventItem } from '../types';
 import {
   formatEventDate,
@@ -13,28 +13,45 @@ interface EventCardProps {
   event: EventItem;
 }
 
+function getDateChip(dateStr: string): { month: string; day: string } {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const dt = new Date(year, month - 1, day);
+  return {
+    month: dt.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
+    day: String(day).padStart(2, '0'),
+  };
+}
+
 export function EventCard({ event }: EventCardProps) {
   const soldOut = event.available_seats <= 0;
   const past = isPastEvent(event.date);
+  const dateChip = getDateChip(event.date);
+  const fillPercent =
+    event.capacity > 0 ? Math.min(100, Math.round((event.booked_count / event.capacity) * 100)) : 0;
 
   return (
     <Link
       to={`/events/${event.id}`}
-      className="card group flex h-full flex-col overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md dark:hover:border-indigo-700"
+      className="card group flex h-full flex-col overflow-hidden transition-all duration-200 hover:-translate-y-1 hover:border-indigo-300/90 hover:shadow-xl hover:shadow-indigo-500/[0.07] dark:hover:border-indigo-700/80"
     >
-      <div className="relative h-44 w-full overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-500 to-sky-500">
+      <div className="relative h-48 w-full overflow-hidden bg-gradient-to-br from-indigo-600 via-violet-600 to-sky-500">
         {event.image_url ? (
           <img
             src={event.image_url}
             alt={event.title}
             loading="lazy"
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-white/80">
             <Calendar className="h-12 w-12 opacity-60" />
           </div>
         )}
+
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-slate-950/10 to-transparent"
+        />
 
         <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
           <span className="rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-indigo-700 shadow-sm backdrop-blur-sm dark:bg-slate-900/90 dark:text-indigo-300">
@@ -47,17 +64,26 @@ export function EventCard({ event }: EventCardProps) {
           )}
         </div>
 
-        <span className="absolute right-3 top-3 rounded-full bg-slate-900/80 px-2.5 py-1 text-xs font-bold text-white backdrop-blur-sm">
+        <span className="absolute right-3 top-3 rounded-full bg-slate-950/80 px-3 py-1 text-xs font-bold text-white shadow-sm backdrop-blur-sm">
           {formatPrice(event.price)}
         </span>
+
+        <div className="absolute bottom-3 left-3 flex flex-col items-center rounded-xl bg-white/95 px-2.5 py-1.5 text-center leading-none shadow-md backdrop-blur-sm dark:bg-slate-900/95">
+          <span className="text-[10px] font-bold tracking-wider text-indigo-600 dark:text-indigo-400">
+            {dateChip.month}
+          </span>
+          <span className="mt-0.5 text-base font-extrabold text-slate-900 dark:text-white">
+            {dateChip.day}
+          </span>
+        </div>
       </div>
 
       <div className="flex flex-1 flex-col p-5">
-        <h3 className="line-clamp-2 text-lg font-bold tracking-tight text-slate-900 transition group-hover:text-indigo-600 dark:text-white dark:group-hover:text-indigo-400">
+        <h3 className="line-clamp-2 text-lg font-bold leading-snug tracking-tight text-slate-900 transition group-hover:text-indigo-600 dark:text-white dark:group-hover:text-indigo-400">
           {event.title}
         </h3>
 
-        <p className="mt-2 line-clamp-2 text-sm text-slate-600 dark:text-slate-400">
+        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
           {event.description}
         </p>
 
@@ -78,20 +104,32 @@ export function EventCard({ event }: EventCardProps) {
           </div>
         </div>
 
-        <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-4 text-xs dark:border-slate-800">
-          <span
-            className={`inline-flex items-center gap-1.5 font-semibold ${
-              soldOut
-                ? 'text-rose-600 dark:text-rose-400'
-                : 'text-emerald-600 dark:text-emerald-400'
-            }`}
-          >
-            <Users className="h-3.5 w-3.5" />
-            {getSeatStatusLabel(event.available_seats, event.capacity)}
-          </span>
-          <span className="font-semibold text-indigo-600 transition group-hover:translate-x-0.5 dark:text-indigo-400">
-            View details →
-          </span>
+        <div className="mt-auto pt-4">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+            <div
+              className={`h-full rounded-full transition-all ${
+                soldOut ? 'bg-rose-500' : 'bg-gradient-to-r from-indigo-500 to-violet-500'
+              }`}
+              style={{ width: `${fillPercent}%` }}
+            />
+          </div>
+
+          <div className="mt-3 flex items-center justify-between text-xs">
+            <span
+              className={`inline-flex items-center gap-1.5 font-semibold ${
+                soldOut
+                  ? 'text-rose-600 dark:text-rose-400'
+                  : 'text-emerald-600 dark:text-emerald-400'
+              }`}
+            >
+              <Users className="h-3.5 w-3.5" />
+              {getSeatStatusLabel(event.available_seats, event.capacity)}
+            </span>
+            <span className="inline-flex items-center gap-0.5 font-semibold text-indigo-600 transition group-hover:translate-x-0.5 dark:text-indigo-400">
+              Details
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </span>
+          </div>
         </div>
       </div>
     </Link>
