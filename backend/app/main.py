@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.database.session import Base, engine, get_db
 from app.models import Booking, Event, FavoriteEvent, Review, User, WaitlistEntry  # noqa: F401
-from app.routes import auth, bookings, events, favorites, organizer, users, waitlist
+from app.routes import auth, bookings, events, favorites, organizer, reviews, users, waitlist
 from app.utilities.exceptions import register_exception_handlers
 
 settings = get_settings()
@@ -46,6 +46,7 @@ def create_app() -> FastAPI:
     application.include_router(organizer.router)
     application.include_router(waitlist.router)
     application.include_router(favorites.router)
+    application.include_router(reviews.router)
 
     @application.get("/health", tags=["Health"])
     def health_check(db: Session = Depends(get_db)) -> dict[str, str]:
