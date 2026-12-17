@@ -9,7 +9,7 @@
 
 ## Week 2 — Engagement, Notifications & Search Polish
 - [ ] **Email Notifications**: Booking confirmation, cancellation, and reminder emails via background tasks.
-- [ ] **Event Reviews & Ratings**: Verified past-attendee ratings and reviews displayed on event cards and detail pages.
+- [x] **Event Reviews & Ratings**: Verified-attendee 1–5 star ratings and comments displayed with average scores on event detail pages.
 - [x] **Saved / Favorite Events**: Bookmarking (`POST /favorites/{event_id}`) and dedicated `/saved` page for quick access to bookmarked events.
 - [ ] **Rich Organizer Analytics**: Booking trends over time, category breakdown, and check-in rate visualizations.
 

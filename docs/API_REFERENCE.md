@@ -65,3 +65,11 @@ All protected routes expect an `Authorization: Bearer <access_token>` header.
 | `GET` | `/favorites` | Authenticated | List all bookmarked events for the current user |
 | `GET` | `/favorites/ids` | Authenticated | List bookmarked event IDs for fast UI state lookup |
 | `POST` | `/favorites/{event_id}` | Authenticated | Toggle bookmark status for an event |
+
+## Event Reviews & Ratings
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/events/{event_id}/reviews` | Public | Fetch event reviews, review count, and average star rating |
+| `POST` | `/events/{event_id}/reviews` | Authenticated (Booked) | Create or update a 1–5 star rating and comment (confirmed attendees only) |
+| `DELETE` | `/reviews/{review_id}` | Authenticated (Author) | Delete your own event review |
