@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { EmptyState } from '../components/EmptyState';
+import { EventReviewsSection } from '../components/EventReviewsSection';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useAuth } from '../hooks/useAuth';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -396,6 +397,11 @@ export function EventDetailPage() {
               {event.description}
             </p>
           </section>
+
+          <EventReviewsSection
+            eventId={event.id}
+            canReview={Boolean(existingBooking) && !isOwner}
+          />
         </div>
 
         <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
