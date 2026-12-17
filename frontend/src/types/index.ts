@@ -156,3 +156,25 @@ export interface FavoriteToggleResponse {
   event_id: number;
   is_favorited: boolean;
 }
+
+export interface ReviewItem {
+  id: number;
+  event_id: number;
+  user_id: number;
+  author_name: string;
+  rating: number;
+  comment: string | null;
+  created_at: string;
+}
+
+export interface EventReviewsSummary {
+  event_id: number;
+  average_rating: number | null;
+  review_count: number;
+  reviews: ReviewItem[];
+}
+
+export interface ReviewPayload {
+  rating: number;
+  comment?: string;
+}
