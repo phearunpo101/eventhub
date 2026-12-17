@@ -7,12 +7,18 @@ import {
   Moon,
   PlusCircle,
   Sun,
-  User as UserIcon,
   X,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../hooks/useToast';
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'U';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 export function Navbar() {
   const { user, isAuthenticated, isOrganizer, logout } = useAuth();
@@ -29,31 +35,31 @@ export function Navbar() {
   };
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `rounded-lg px-3 py-2 text-sm font-medium transition ${
+    `rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
       isActive
-        ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
-        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+        ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300'
+        : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white'
     }`;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/85">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/80 backdrop-blur-lg dark:border-slate-800/80 dark:bg-slate-950/80">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           to="/"
-          className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-slate-900 dark:text-white"
+          className="flex shrink-0 items-center gap-2.5 font-display text-lg font-extrabold tracking-tight text-slate-900 dark:text-white"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-500/30">
             <CalendarDays className="h-5 w-5" />
           </span>
           <span>EventHub</span>
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav className="hidden items-center gap-1 lg:flex">
           <NavLink to="/" end className={navLinkClass}>
             Home
           </NavLink>
           <NavLink to="/events" className={navLinkClass}>
-            Explore Events
+            Explore
           </NavLink>
           {isOrganizer && (
             <>
@@ -73,19 +79,16 @@ export function Navbar() {
               <NavLink to="/saved" className={navLinkClass}>
                 Saved
               </NavLink>
-              <NavLink to="/profile" className={navLinkClass}>
-                Profile
-              </NavLink>
             </>
           )}
         </nav>
 
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <button
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle dark mode"
-            className="rounded-lg p-2 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="rounded-xl p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
           >
             {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
           </button>
@@ -93,23 +96,26 @@ export function Navbar() {
           {isAuthenticated && user ? (
             <>
               {isOrganizer && (
-                <Link to="/organizer/events/new" className="btn-primary py-2">
+                <Link to="/organizer/events/new" className="btn-primary py-2 text-xs">
                   <PlusCircle className="h-4 w-4" />
                   Create Event
                 </Link>
               )}
               <Link
                 to="/profile"
-                className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="flex items-center gap-2 rounded-xl border border-slate-200/90 bg-slate-50/70 py-1.5 pl-1.5 pr-3 text-sm font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-white dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-indigo-700"
               >
-                <UserIcon className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                <span className="max-w-[140px] truncate">{user.name}</span>
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-xs font-bold text-white">
+                  {getInitials(user.name)}
+                </span>
+                <span className="max-w-[120px] truncate">{user.name}</span>
               </Link>
               <button
                 type="button"
                 onClick={handleLogout}
                 title="Logout"
-                className="rounded-lg p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                aria-label="Logout"
+                className="rounded-xl p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 dark:text-slate-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
               >
                 <LogOut className="h-5 w-5" />
               </button>
@@ -126,12 +132,12 @@ export function Navbar() {
           )}
         </div>
 
-        <div className="flex items-center gap-1 md:hidden">
+        <div className="flex items-center gap-1 lg:hidden">
           <button
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle dark mode"
-            className="rounded-lg p-2 text-slate-600 dark:text-slate-300"
+            className="rounded-xl p-2 text-slate-600 dark:text-slate-300"
           >
             {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
           </button>
@@ -139,7 +145,7 @@ export function Navbar() {
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label="Toggle navigation menu"
-            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="rounded-xl p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
@@ -147,7 +153,27 @@ export function Navbar() {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-slate-200 bg-white px-4 py-4 dark:border-slate-800 dark:bg-slate-950 md:hidden">
+        <div className="border-t border-slate-200 bg-white px-4 py-4 shadow-lg dark:border-slate-800 dark:bg-slate-950 lg:hidden">
+          {isAuthenticated && user && (
+            <Link
+              to="/profile"
+              onClick={() => setMobileOpen(false)}
+              className="mb-3 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900"
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-sm font-bold text-white">
+                {getInitials(user.name)}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                  {user.name}
+                </p>
+                <p className="truncate text-xs capitalize text-slate-500 dark:text-slate-400">
+                  {user.role} · {user.email}
+                </p>
+              </div>
+            </Link>
+          )}
+
           <nav className="flex flex-col gap-1">
             <NavLink to="/" end className={navLinkClass} onClick={() => setMobileOpen(false)}>
               Home
@@ -194,7 +220,7 @@ export function Navbar() {
                   className={navLinkClass}
                   onClick={() => setMobileOpen(false)}
                 >
-                  Saved
+                  Saved Events
                 </NavLink>
                 <NavLink to="/profile" className={navLinkClass} onClick={() => setMobileOpen(false)}>
                   Profile
@@ -205,14 +231,22 @@ export function Navbar() {
               {isAuthenticated && user ? (
                 <button type="button" onClick={handleLogout} className="btn-secondary w-full">
                   <LogOut className="h-4 w-4" />
-                  Log out ({user.name})
+                  Log out
                 </button>
               ) : (
                 <div className="flex flex-col gap-2">
-                  <Link to="/login" onClick={() => setMobileOpen(false)} className="btn-secondary w-full">
+                  <Link
+                    to="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="btn-secondary w-full"
+                  >
                     Log in
                   </Link>
-                  <Link to="/register" onClick={() => setMobileOpen(false)} className="btn-primary w-full">
+                  <Link
+                    to="/register"
+                    onClick={() => setMobileOpen(false)}
+                    className="btn-primary w-full"
+                  >
                     Sign up
                   </Link>
                 </div>
