@@ -398,7 +398,7 @@ export function EventDetailPage() {
           </section>
         </div>
 
-        <aside className="space-y-6">
+        <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
           <div className="card p-6">
             <div className="flex items-baseline justify-between">
               <span className="text-sm font-medium text-slate-500 dark:text-slate-400">
