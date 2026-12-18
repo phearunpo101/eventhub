@@ -3,7 +3,7 @@
 Base URL (local): `http://localhost:8000`
 Interactive OpenAPI docs: `http://localhost:8000/docs`
 
-All protected routes expect an `Authorization: Bearer <access_token>` header.
+All protected routes expect an `Authorization: Bearer <access_token>` header. Every response includes an `X-Process-Time` latency header, and `POST /login` / `POST /register` are protected by sliding-window per-IP rate limiting.
 
 ## Health
 
@@ -46,7 +46,7 @@ All protected routes expect an `Authorization: Bearer <access_token>` header.
 
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
-| `GET` | `/organizer/dashboard` | Organizer | Aggregate KPIs (events, bookings, revenue, occupancy) and per-event metrics |
+| `GET` | `/organizer/dashboard` | Organizer | Aggregate KPIs (events, bookings, revenue, occupancy, check-in rate, waitlist demand, average rating), category breakdown, and per-event metrics |
 | `GET` | `/organizer/events/{event_id}/attendees` | Organizer (Owner) | List event attendees with quantity, ticket code, check-in timestamp, and optional `status` filter |
 | `POST` | `/organizer/events/{event_id}/attendees/{booking_id}/checkin` | Organizer (Owner) | Toggle attendee check-in status (`checked_in_at`) for a confirmed booking |
 

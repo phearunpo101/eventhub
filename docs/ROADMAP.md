@@ -11,7 +11,7 @@
 - [ ] **Email Notifications**: Booking confirmation, cancellation, and reminder emails via background tasks.
 - [x] **Event Reviews & Ratings**: Verified-attendee 1–5 star ratings and comments displayed with average scores on event detail pages.
 - [x] **Saved / Favorite Events**: Bookmarking (`POST /favorites/{event_id}`) and dedicated `/saved` page for quick access to bookmarked events.
-- [ ] **Rich Organizer Analytics**: Booking trends over time, category breakdown, and check-in rate visualizations.
+- [x] **Rich Organizer Analytics**: Check-in rate, waitlist demand, average event ratings, and category breakdown visualizations on `OrganizerDashboardPage`.
 
 ## Week 3 — Payments, Security & Production Hardening
 - [ ] **Stripe Checkout Integration**: Paid ticket checkout, webhook confirmation (`pending` -> `confirmed`), and automated refunds.
