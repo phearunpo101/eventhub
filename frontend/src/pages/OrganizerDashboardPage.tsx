@@ -3,12 +3,15 @@ import { Link } from 'react-router-dom';
 import {
   BarChart3,
   Calendar,
+  CheckCircle2,
   DollarSign,
   Edit3,
   PlusCircle,
+  Star,
   TrendingUp,
   Users,
 } from 'lucide-react';
+import { CategoryBreakdownCard } from '../components/CategoryBreakdownCard';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -53,25 +56,38 @@ export function OrganizerDashboardPage() {
       tone: 'text-indigo-600 bg-indigo-50 dark:text-indigo-400 dark:bg-indigo-950/60',
     },
     {
-      label: 'Confirmed Bookings',
+      label: 'Confirmed Tickets',
       value: String(dashboard?.total_confirmed_bookings ?? 0),
-      subtext: 'Across all events',
+      subtext:
+        dashboard && dashboard.total_waitlisted > 0
+          ? `${dashboard.total_waitlisted} on waitlist`
+          : 'Across all events',
       icon: Users,
       tone: 'text-emerald-600 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-950/50',
     },
     {
       label: 'Estimated Revenue',
       value: formatPrice(dashboard?.total_revenue ?? '0.00'),
-      subtext: 'Confirmed tickets',
+      subtext: `${dashboard?.average_occupancy_rate ?? 0}% avg occupancy`,
       icon: DollarSign,
       tone: 'text-amber-600 bg-amber-50 dark:text-amber-400 dark:bg-amber-950/50',
     },
     {
-      label: 'Avg. Occupancy',
-      value: `${dashboard?.average_occupancy_rate ?? 0}%`,
-      subtext: 'Capacity filled',
-      icon: TrendingUp,
+      label: 'Check-In Rate',
+      value: `${dashboard?.check_in_rate ?? 0}%`,
+      subtext: `${dashboard?.total_checked_in ?? 0} checked in`,
+      icon: CheckCircle2,
       tone: 'text-sky-600 bg-sky-50 dark:text-sky-400 dark:bg-sky-950/50',
+    },
+    {
+      label: 'Avg. Rating',
+      value:
+        dashboard?.average_rating !== null && dashboard?.average_rating !== undefined
+          ? `${dashboard.average_rating.toFixed(1)} / 5`
+          : '—',
+      subtext: 'Verified attendees',
+      icon: Star,
+      tone: 'text-violet-600 bg-violet-50 dark:text-violet-400 dark:bg-violet-950/50',
     },
   ];
 
@@ -87,7 +103,7 @@ export function OrganizerDashboardPage() {
             Organizer Dashboard
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Monitor event attendance, ticket revenue, and manage attendee rosters.
+            Monitor event attendance, check-in rates, ticket revenue, and attendee feedback.
           </p>
         </div>
 
@@ -102,7 +118,7 @@ export function OrganizerDashboardPage() {
         </div>
       </div>
 
-      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {kpiCards.map((card) => {
           const Icon = card.icon;
           return (
@@ -124,8 +140,17 @@ export function OrganizerDashboardPage() {
         })}
       </div>
 
+      {dashboard && dashboard.category_breakdown.length > 0 && (
+        <div className="mt-8">
+          <CategoryBreakdownCard items={dashboard.category_breakdown} />
+        </div>
+      )}
+
       <div className="mt-10">
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white">Event Performance</h2>
+        <div className="flex items-center gap-2">
+          <TrendingUp className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">Event Performance</h2>
+        </div>
 
         {dashboard && dashboard.events.length > 0 ? (
           <div className="card mt-4 overflow-x-auto">
@@ -135,6 +160,7 @@ export function OrganizerDashboardPage() {
                   <th className="px-5 py-3.5">Event</th>
                   <th className="px-5 py-3.5">Date</th>
                   <th className="px-5 py-3.5">Occupancy</th>
+                  <th className="px-5 py-3.5">Check-In</th>
                   <th className="px-5 py-3.5">Revenue</th>
                   <th className="px-5 py-3.5 text-right">Actions</th>
                 </tr>
@@ -143,14 +169,29 @@ export function OrganizerDashboardPage() {
                 {dashboard.events.map((item) => (
                   <tr key={item.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                     <td className="px-5 py-4">
-                      <Link
-                        to={`/events/${item.id}`}
-                        className="font-semibold text-slate-900 transition hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400"
-                      >
-                        {item.title}
-                      </Link>
-                      <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                        {item.category} · {item.location}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          to={`/events/${item.id}`}
+                          className="font-semibold text-slate-900 transition hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400"
+                        >
+                          {item.title}
+                        </Link>
+                        {item.status !== 'published' && (
+                          <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold capitalize text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+                            {item.status}
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                        <span>
+                          {item.category} · {item.location}
+                        </span>
+                        {item.average_rating !== null && (
+                          <span className="inline-flex items-center gap-0.5 font-semibold text-amber-600 dark:text-amber-400">
+                            <Star className="h-3 w-3 fill-current" />
+                            {item.average_rating.toFixed(1)}
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="whitespace-nowrap px-5 py-4 text-slate-600 dark:text-slate-300">
@@ -163,12 +204,20 @@ export function OrganizerDashboardPage() {
                         </span>
                         <span className="text-slate-400">({item.occupancy_rate}%)</span>
                       </div>
-                      <div className="mt-1.5 h-1.5 w-32 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                      <div className="mt-1.5 h-1.5 w-28 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                         <div
-                          className="h-full rounded-full bg-indigo-600"
+                          className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500"
                           style={{ width: `${Math.min(100, item.occupancy_rate)}%` }}
                         />
                       </div>
+                      {item.waitlist_count > 0 && (
+                        <p className="mt-1 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                          +{item.waitlist_count} waitlisted
+                        </p>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-5 py-4 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                      {item.checked_in_count} / {item.booked_count}
                     </td>
                     <td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-900 dark:text-white">
                       {formatPrice(item.revenue)}
