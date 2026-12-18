@@ -7,8 +7,11 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.models.booking import Booking, BookingStatus
 from app.models.event import Event
+from app.models.review import Review
 from app.models.user import User
+from app.models.waitlist import WaitlistEntry
 from app.schemas.organizer import (
+    CategoryBreakdownItem,
     EventAttendeeEntry,
     OrganizerDashboardResponse,
     OrganizerEventMetrics,
@@ -25,8 +28,12 @@ def get_organizer_dashboard(db: Session, organizer: User) -> OrganizerDashboardR
 
     event_ids = [event.id for event in events]
     booking_counts: dict[int, int] = {}
+    checked_in_counts: dict[int, int] = {}
+    waitlist_counts: dict[int, int] = {}
+    rating_stats: dict[int, tuple[float, int]] = {}
+
     if event_ids:
-        rows = db.execute(
+        booked_rows = db.execute(
             select(Booking.event_id, func.coalesce(func.sum(Booking.quantity), 0))
             .where(
                 Booking.event_id.in_(event_ids),
@@ -34,13 +41,48 @@ def get_organizer_dashboard(db: Session, organizer: User) -> OrganizerDashboardR
             )
             .group_by(Booking.event_id)
         ).all()
-        booking_counts = {event_id: int(count or 0) for event_id, count in rows}
+        booking_counts = {event_id: int(count or 0) for event_id, count in booked_rows}
+
+        checkin_rows = db.execute(
+            select(Booking.event_id, func.coalesce(func.sum(Booking.quantity), 0))
+            .where(
+                Booking.event_id.in_(event_ids),
+                Booking.status == BookingStatus.CONFIRMED,
+                Booking.checked_in_at.is_not(None),
+            )
+            .group_by(Booking.event_id)
+        ).all()
+        checked_in_counts = {event_id: int(count or 0) for event_id, count in checkin_rows}
+
+        wl_rows = db.execute(
+            select(WaitlistEntry.event_id, func.count(WaitlistEntry.id))
+            .where(WaitlistEntry.event_id.in_(event_ids))
+            .group_by(WaitlistEntry.event_id)
+        ).all()
+        waitlist_counts = {event_id: int(count or 0) for event_id, count in wl_rows}
+
+        review_rows = db.execute(
+            select(Review.event_id, func.avg(Review.rating), func.count(Review.id))
+            .where(Review.event_id.in_(event_ids))
+            .group_by(Review.event_id)
+        ).all()
+        rating_stats = {
+            event_id: (float(avg_val), int(cnt))
+            for event_id, avg_val, cnt in review_rows
+            if avg_val is not None
+        }
 
     today = date.today()
     upcoming_events = 0
     total_confirmed_bookings = 0
+    total_checked_in = 0
+    total_waitlisted = 0
     total_revenue = Decimal("0.00")
     total_capacity = 0
+    rating_weighted_sum = 0.0
+    total_review_count = 0
+
+    category_map: dict[str, dict[str, object]] = {}
     event_metrics: list[OrganizerEventMetrics] = []
 
     for event in events:
@@ -48,13 +90,32 @@ def get_organizer_dashboard(db: Session, organizer: User) -> OrganizerDashboardR
             upcoming_events += 1
 
         booked = booking_counts.get(event.id, 0)
+        checked_in = checked_in_counts.get(event.id, 0)
+        waitlisted = waitlist_counts.get(event.id, 0)
         available = max(event.capacity - booked, 0)
         revenue = (event.price * booked).quantize(Decimal("0.01"))
         occupancy = round((booked / event.capacity) * 100, 1) if event.capacity > 0 else 0.0
 
+        event_avg_rating: float | None = None
+        if event.id in rating_stats:
+            avg_val, cnt = rating_stats[event.id]
+            event_avg_rating = round(avg_val, 1)
+            rating_weighted_sum += avg_val * cnt
+            total_review_count += cnt
+
         total_confirmed_bookings += booked
+        total_checked_in += checked_in
+        total_waitlisted += waitlisted
         total_revenue += revenue
         total_capacity += event.capacity
+
+        cat_bucket = category_map.setdefault(
+            event.category,
+            {"event_count": 0, "confirmed_bookings": 0, "revenue": Decimal("0.00")},
+        )
+        cat_bucket["event_count"] = int(cat_bucket["event_count"]) + 1
+        cat_bucket["confirmed_bookings"] = int(cat_bucket["confirmed_bookings"]) + booked
+        cat_bucket["revenue"] = Decimal(cat_bucket["revenue"]) + revenue
 
         event_metrics.append(
             OrganizerEventMetrics(
@@ -67,22 +128,51 @@ def get_organizer_dashboard(db: Session, organizer: User) -> OrganizerDashboardR
                 capacity=event.capacity,
                 price=event.price,
                 booked_count=booked,
+                checked_in_count=checked_in,
+                waitlist_count=waitlisted,
                 available_seats=available,
                 revenue=revenue,
                 occupancy_rate=occupancy,
+                average_rating=event_avg_rating,
             )
         )
 
     average_occupancy = (
         round((total_confirmed_bookings / total_capacity) * 100, 1) if total_capacity > 0 else 0.0
     )
+    check_in_rate = (
+        round((total_checked_in / total_confirmed_bookings) * 100, 1)
+        if total_confirmed_bookings > 0
+        else 0.0
+    )
+    overall_avg_rating = (
+        round(rating_weighted_sum / total_review_count, 1) if total_review_count > 0 else None
+    )
+
+    category_breakdown = [
+        CategoryBreakdownItem(
+            category=cat,
+            event_count=int(vals["event_count"]),
+            confirmed_bookings=int(vals["confirmed_bookings"]),
+            revenue=Decimal(vals["revenue"]).quantize(Decimal("0.01")),
+        )
+        for cat, vals in sorted(
+            category_map.items(),
+            key=lambda kv: (-int(kv[1]["confirmed_bookings"]), kv[0]),
+        )
+    ]
 
     return OrganizerDashboardResponse(
         total_events=len(events),
         upcoming_events=upcoming_events,
         total_confirmed_bookings=total_confirmed_bookings,
+        total_checked_in=total_checked_in,
+        check_in_rate=check_in_rate,
+        total_waitlisted=total_waitlisted,
         total_revenue=total_revenue.quantize(Decimal("0.01")),
         average_occupancy_rate=average_occupancy,
+        average_rating=overall_avg_rating,
+        category_breakdown=category_breakdown,
         events=event_metrics,
     )
 

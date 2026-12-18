@@ -6,6 +6,13 @@ from app.models.booking import BookingStatus
 from app.models.event import EventStatus
 
 
+class CategoryBreakdownItem(BaseModel):
+    category: str
+    event_count: int
+    confirmed_bookings: int
+    revenue: Decimal
+
+
 class OrganizerEventMetrics(BaseModel):
     id: int
     title: str
@@ -16,17 +23,25 @@ class OrganizerEventMetrics(BaseModel):
     capacity: int
     price: Decimal
     booked_count: int
+    checked_in_count: int = 0
+    waitlist_count: int = 0
     available_seats: int
     revenue: Decimal
     occupancy_rate: float
+    average_rating: float | None = None
 
 
 class OrganizerDashboardResponse(BaseModel):
     total_events: int
     upcoming_events: int
     total_confirmed_bookings: int
+    total_checked_in: int = 0
+    check_in_rate: float = 0.0
+    total_waitlisted: int = 0
     total_revenue: Decimal
     average_occupancy_rate: float
+    average_rating: float | None = None
+    category_breakdown: list[CategoryBreakdownItem] = []
     events: list[OrganizerEventMetrics]
 
 
