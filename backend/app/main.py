@@ -11,6 +11,7 @@ from app.database.session import Base, engine, get_db
 from app.models import Booking, Event, FavoriteEvent, Review, User, WaitlistEntry  # noqa: F401
 from app.routes import auth, bookings, events, favorites, organizer, reviews, users, waitlist
 from app.utilities.exceptions import register_exception_handlers
+from app.utilities.middleware import AuthRateLimitMiddleware, RequestTimingMiddleware
 
 settings = get_settings()
 
@@ -36,6 +37,12 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    application.add_middleware(
+        AuthRateLimitMiddleware,
+        max_requests=settings.auth_rate_limit_per_minute,
+        window_seconds=60,
+    )
+    application.add_middleware(RequestTimingMiddleware)
 
     register_exception_handlers(application)
 
