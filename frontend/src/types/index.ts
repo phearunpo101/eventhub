@@ -109,6 +109,13 @@ export interface AttendeeStats {
   cancelled_bookings: number;
 }
 
+export interface CategoryBreakdownItem {
+  category: string;
+  event_count: number;
+  confirmed_bookings: number;
+  revenue: string;
+}
+
 export interface OrganizerEventMetrics {
   id: number;
   title: string;
@@ -119,17 +126,25 @@ export interface OrganizerEventMetrics {
   capacity: number;
   price: string;
   booked_count: number;
+  checked_in_count: number;
+  waitlist_count: number;
   available_seats: number;
   revenue: string;
   occupancy_rate: number;
+  average_rating: number | null;
 }
 
 export interface OrganizerDashboard {
   total_events: number;
   upcoming_events: number;
   total_confirmed_bookings: number;
+  total_checked_in: number;
+  check_in_rate: number;
+  total_waitlisted: number;
   total_revenue: string;
   average_occupancy_rate: number;
+  average_rating: number | null;
+  category_breakdown: CategoryBreakdownItem[];
   events: OrganizerEventMetrics[];
 }
 
