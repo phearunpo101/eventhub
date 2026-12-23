@@ -9,6 +9,7 @@ from app.models.event import EventStatus
 from app.models.user import User
 from app.models.waitlist import WaitlistEntry
 from app.schemas.waitlist import WaitlistStatusResponse
+from app.services import notification_service
 from app.services.booking_service import _confirmed_count_for_event
 from app.services.event_service import get_event_or_404
 
@@ -94,7 +95,15 @@ def join_waitlist(db: Session, user: User, event_id: int) -> WaitlistStatusRespo
     entry = WaitlistEntry(user_id=user.id, event_id=event.id)
     db.add(entry)
     db.commit()
-    return _compute_status(db, user.id, event.id)
+    wl_status = _compute_status(db, user.id, event.id)
+    notification_service.create_notification(
+        db=db,
+        user_id=user.id,
+        title="Joined Waitlist",
+        message=f"You are #{wl_status.position} on the waitlist for \"{event.title}\".",
+        link=f"/events/{event.id}",
+    )
+    return wl_status
 
 
 def leave_waitlist(db: Session, user: User, event_id: int) -> WaitlistStatusResponse:

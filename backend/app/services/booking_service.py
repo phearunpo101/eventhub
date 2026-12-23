@@ -9,6 +9,7 @@ from app.models.booking import Booking, BookingStatus
 from app.models.event import Event, EventStatus
 from app.models.user import User
 from app.schemas.booking import AttendeeDashboardStats, BookingResponse
+from app.services import notification_service
 from app.services.event_service import get_event_or_404
 
 
@@ -90,6 +91,14 @@ def create_booking(db: Session, user: User, event_id: int, quantity: int = 1) ->
     db.commit()
     db.refresh(booking)
 
+    notification_service.create_notification(
+        db=db,
+        user_id=user.id,
+        title="Booking Confirmed",
+        message=f"You reserved {quantity} seat(s) for \"{event.title}\" (Ticket {booking.ticket_code}).",
+        link=f"/events/{event.id}",
+    )
+
     loaded = db.scalar(
         select(Booking)
         .options(joinedload(Booking.event), joinedload(Booking.user))
@@ -160,6 +169,15 @@ def cancel_booking(db: Session, booking_id: int, user: User) -> BookingResponse:
     db.add(booking)
     db.commit()
     db.refresh(booking)
+
+    event_title = booking.event.title if booking.event else f"Event #{booking.event_id}"
+    notification_service.create_notification(
+        db=db,
+        user_id=user.id,
+        title="Booking Cancelled",
+        message=f"Your booking for \"{event_title}\" has been cancelled and your seat(s) released.",
+        link="/bookings",
+    )
     return _serialize_booking(booking)
 
 
