@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, Edit3, MapPin, PlusCircle, Trash2, Users } from 'lucide-react';
+import { Calendar, Copy, Edit3, MapPin, PlusCircle, Trash2, Users } from 'lucide-react';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingSpinner } from '../components/LoadingSpinner';
@@ -19,6 +19,7 @@ export function MyEventsPage() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [duplicatingId, setDuplicatingId] = useState<number | null>(null);
   const [eventToDelete, setEventToDelete] = useState<EventItem | null>(null);
 
   useEffect(() => {
@@ -53,6 +54,19 @@ export function MyEventsPage() {
       showToast(getErrorMessage(err, 'Failed to delete event.'), 'error');
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  const handleDuplicate = async (event: EventItem) => {
+    setDuplicatingId(event.id);
+    try {
+      const cloned = await eventService.duplicate(event.id);
+      setEvents((prev) => [cloned, ...prev]);
+      showToast(`Duplicated "${event.title}" as a draft.`, 'success');
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Failed to duplicate event.'), 'error');
+    } finally {
+      setDuplicatingId(null);
     }
   };
 
@@ -152,6 +166,15 @@ export function MyEventsPage() {
                   <Edit3 className="h-3.5 w-3.5" />
                   Edit
                 </Link>
+                <button
+                  type="button"
+                  disabled={duplicatingId === event.id}
+                  onClick={() => handleDuplicate(event)}
+                  className="btn-secondary py-2 text-xs"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  {duplicatingId === event.id ? 'Cloning...' : 'Duplicate'}
+                </button>
                 <button
                   type="button"
                   disabled={deletingId === event.id}

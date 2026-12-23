@@ -1,4 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { Upload } from 'lucide-react';
+import { getErrorMessage } from '../services/api';
+import { eventService } from '../services/eventService';
 import { EVENT_CATEGORIES, type EventPayload, type EventStatus } from '../types';
 
 interface EventFormProps {
@@ -31,7 +34,24 @@ export function EventForm({
   const [price, setPrice] = useState(String(initialValues?.price ?? 0));
   const [imageUrl, setImageUrl] = useState(initialValues?.image_url ?? '');
   const [status, setStatus] = useState<EventStatus>(initialValues?.status ?? 'published');
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
+
+  const handleFileUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setValidationError(null);
+    setUploadingImage(true);
+    try {
+      const uploadedUrl = await eventService.uploadBanner(file);
+      setImageUrl(uploadedUrl);
+    } catch (err) {
+      setValidationError(getErrorMessage(err, 'Failed to upload banner image.'));
+    } finally {
+      setUploadingImage(false);
+      e.target.value = '';
+    }
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -236,15 +256,28 @@ export function EventForm({
         </div>
 
         <div className="sm:col-span-2">
-          <label htmlFor="event-image" className="mb-1.5 block text-sm font-medium">
-            Banner Image URL (optional)
-          </label>
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="event-image" className="block text-sm font-medium">
+              Banner Image URL or Upload (optional)
+            </label>
+            <label className="btn-secondary cursor-pointer py-1.5 text-xs">
+              <Upload className="h-3.5 w-3.5" />
+              {uploadingImage ? 'Uploading...' : 'Upload Image'}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                disabled={uploadingImage}
+                onChange={handleFileUpload}
+                className="sr-only"
+              />
+            </label>
+          </div>
           <input
             id="event-image"
             type="url"
             value={imageUrl}
             onChange={(e) => setImageUrl(e.target.value)}
-            placeholder="https://images.unsplash.com/..."
+            placeholder="https://images.unsplash.com/... or upload a file"
             className="input-field"
           />
           {imageUrl.trim().startsWith('http') && (
