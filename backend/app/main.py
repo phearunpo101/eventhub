@@ -3,13 +3,14 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.database.session import Base, engine, get_db
 from app.models import Booking, Event, FavoriteEvent, Review, User, WaitlistEntry  # noqa: F401
-from app.routes import auth, bookings, events, favorites, organizer, reviews, users, waitlist
+from app.routes import auth, bookings, events, favorites, organizer, reviews, uploads, users, waitlist
 from app.utilities.exceptions import register_exception_handlers
 from app.utilities.middleware import AuthRateLimitMiddleware, RequestTimingMiddleware
 
@@ -54,6 +55,10 @@ def create_app() -> FastAPI:
     application.include_router(waitlist.router)
     application.include_router(favorites.router)
     application.include_router(reviews.router)
+    application.include_router(uploads.router)
+
+    uploads.BANNERS_DIR.mkdir(parents=True, exist_ok=True)
+    application.mount("/uploads", StaticFiles(directory=str(uploads.UPLOAD_ROOT)), name="uploads")
 
     @application.get("/health", tags=["Health"])
     def health_check(db: Session = Depends(get_db)) -> dict[str, str]:

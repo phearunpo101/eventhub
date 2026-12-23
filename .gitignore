@@ -17,6 +17,7 @@ env/
 htmlcov/
 *.db
 *.sqlite3
+backend/uploads/
 
 # Node / Frontend
 node_modules/
