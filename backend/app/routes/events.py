@@ -87,3 +87,12 @@ def delete_event(
 ) -> Response:
     event_service.delete_event(db, event_id, organizer)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{event_id}/duplicate", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
+def duplicate_event(
+    event_id: int,
+    organizer: User = Depends(require_organizer),
+    db: Session = Depends(get_db),
+) -> EventResponse:
+    return event_service.duplicate_event(db, event_id, organizer)

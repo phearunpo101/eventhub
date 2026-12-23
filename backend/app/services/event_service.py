@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 import math
 
 from fastapi import HTTPException, status
@@ -216,3 +216,36 @@ def delete_event(db: Session, event_id: int, organizer: User) -> None:
         )
     db.delete(event)
     db.commit()
+
+
+def duplicate_event(db: Session, event_id: int, organizer: User) -> EventResponse:
+    source = get_event_or_404(db, event_id)
+    if source.organizer_id != organizer.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not authorized to duplicate this event.",
+        )
+
+    suffix = " (Copy)"
+    base_title = source.title[: 200 - len(suffix)]
+    next_date = source.date if source.date >= date.today() else date.today() + timedelta(days=7)
+
+    clone = Event(
+        title=f"{base_title}{suffix}",
+        description=source.description,
+        category=source.category,
+        location=source.location,
+        date=next_date,
+        start_time=source.start_time,
+        end_time=source.end_time,
+        capacity=source.capacity,
+        price=source.price,
+        image_url=source.image_url,
+        status=EventStatus.DRAFT,
+        organizer_id=organizer.id,
+    )
+    db.add(clone)
+    db.commit()
+    db.refresh(clone)
+    clone.organizer = organizer
+    return serialize_event(clone, booked_count=0)
