@@ -31,6 +31,8 @@ All protected routes expect an `Authorization: Bearer <access_token>` header. Ev
 | `POST` | `/events` | Organizer | Create a new event |
 | `PUT` | `/events/{event_id}` | Organizer (Owner) | Update an existing event (enforces capacity >= confirmed bookings) |
 | `DELETE` | `/events/{event_id}` | Organizer (Owner) | Delete an event and cascade its bookings |
+| `POST` | `/events/{event_id}/duplicate` | Organizer (Owner) | Clone an existing event as a new `draft` |
+| `POST` | `/uploads/banner` | Organizer | Upload a JPEG/PNG/WebP/GIF banner image (max 5 MB) and return its static URL |
 
 ## Bookings
 
@@ -73,3 +75,12 @@ All protected routes expect an `Authorization: Bearer <access_token>` header. Ev
 | `GET` | `/events/{event_id}/reviews` | Public | Fetch event reviews, review count, and average star rating |
 | `POST` | `/events/{event_id}/reviews` | Authenticated (Booked) | Create or update a 1–5 star rating and comment (confirmed attendees only) |
 | `DELETE` | `/reviews/{review_id}` | Authenticated (Author) | Delete your own event review |
+
+## Notifications
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/notifications` | Authenticated | List recent activity notifications for the current user |
+| `GET` | `/notifications/unread-count` | Authenticated | Return unread notification count for Navbar badge |
+| `POST` | `/notifications/{notification_id}/read` | Authenticated (Owner) | Mark a single notification as read |
+| `POST` | `/notifications/read-all` | Authenticated | Mark all unread notifications as read |
