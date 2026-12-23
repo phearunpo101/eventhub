@@ -9,7 +9,15 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.database.session import Base, engine, get_db
-from app.models import Booking, Event, FavoriteEvent, Review, User, WaitlistEntry  # noqa: F401
+from app.models import (  # noqa: F401
+    Booking,
+    Event,
+    FavoriteEvent,
+    Notification,
+    Review,
+    User,
+    WaitlistEntry,
+)
 from app.routes import auth, bookings, events, favorites, organizer, reviews, uploads, users, waitlist
 from app.utilities.exceptions import register_exception_handlers
 from app.utilities.middleware import AuthRateLimitMiddleware, RequestTimingMiddleware
