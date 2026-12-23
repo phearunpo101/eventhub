@@ -18,7 +18,18 @@ from app.models import (  # noqa: F401
     User,
     WaitlistEntry,
 )
-from app.routes import auth, bookings, events, favorites, organizer, reviews, uploads, users, waitlist
+from app.routes import (
+    auth,
+    bookings,
+    events,
+    favorites,
+    notifications,
+    organizer,
+    reviews,
+    uploads,
+    users,
+    waitlist,
+)
 from app.utilities.exceptions import register_exception_handlers
 from app.utilities.middleware import AuthRateLimitMiddleware, RequestTimingMiddleware
 
@@ -63,6 +74,7 @@ def create_app() -> FastAPI:
     application.include_router(waitlist.router)
     application.include_router(favorites.router)
     application.include_router(reviews.router)
+    application.include_router(notifications.router)
     application.include_router(uploads.router)
 
     uploads.BANNERS_DIR.mkdir(parents=True, exist_ok=True)
