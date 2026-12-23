@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Bell,
   CalendarDays,
   LogOut,
   Menu,
@@ -12,6 +13,7 @@ import {
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../hooks/useToast';
+import { notificationService } from '../services/notificationService';
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -25,7 +27,28 @@ export function Navbar() {
   const { dark, toggleTheme } = useTheme();
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setUnreadCount(0);
+      return;
+    }
+    let active = true;
+    notificationService
+      .getUnreadCount()
+      .then((count) => {
+        if (active) setUnreadCount(count);
+      })
+      .catch(() => {
+        if (active) setUnreadCount(0);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, location.pathname]);
 
   const handleLogout = () => {
     logout();
@@ -95,6 +118,19 @@ export function Navbar() {
 
           {isAuthenticated && user ? (
             <>
+              <Link
+                to="/notifications"
+                aria-label="Notifications"
+                title="Notifications"
+                className="relative rounded-xl p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+              >
+                <Bell className="h-5 w-5" />
+                {unreadCount > 0 && (
+                  <span className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </Link>
               {isOrganizer && (
                 <Link to="/organizer/events/new" className="btn-primary py-2 text-xs">
                   <PlusCircle className="h-4 w-4" />
@@ -221,6 +257,13 @@ export function Navbar() {
                   onClick={() => setMobileOpen(false)}
                 >
                   Saved Events
+                </NavLink>
+                <NavLink
+                  to="/notifications"
+                  className={navLinkClass}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  Notifications {unreadCount > 0 ? `(${unreadCount})` : ''}
                 </NavLink>
                 <NavLink to="/profile" className={navLinkClass} onClick={() => setMobileOpen(false)}>
                   Profile
