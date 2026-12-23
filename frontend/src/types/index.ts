@@ -193,3 +193,17 @@ export interface ReviewPayload {
   rating: number;
   comment?: string;
 }
+
+export interface NotificationItem {
+  id: number;
+  user_id: number;
+  title: string;
+  message: string;
+  link: string | null;
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface UnreadCountResponse {
+  unread_count: number;
+}

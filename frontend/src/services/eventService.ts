@@ -47,4 +47,18 @@ export const eventService = {
   async remove(id: number): Promise<void> {
     await api.delete(`/events/${id}`);
   },
+
+  async duplicate(id: number): Promise<EventItem> {
+    const { data } = await api.post<EventItem>(`/events/${id}/duplicate`);
+    return data;
+  },
+
+  async uploadBanner(file: File): Promise<string> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const { data } = await api.post<{ url: string }>('/uploads/banner', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return data.url;
+  },
 };
