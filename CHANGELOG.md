@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to **EventHub** are documented in this file.
+
+## [2.0.0] — 2026-12-24
+
+### Added
+- **Event Lifecycle**: `draft`, `published`, and `cancelled` event statuses with public discovery filtering and 1-click event duplication (`POST /events/{id}/duplicate`).
+- **Multi-Ticket Booking & Promo Codes**: Reserve 1–10 tickets per booking with server-generated unique ticket codes, percentage-off event promo codes, live discount validation, and net discounted revenue tracking.
+- **Attendee Check-In**: Organizer door check-in toggle (`POST /organizer/events/{id}/attendees/{booking_id}/checkin`) with live check-in counts, ticket search, and CSV export.
+- **Sold-Out Waitlist & Saved Events**: Automatic waitlist queue ordering (`#1 of N`) for sold-out events plus bookmarking (`POST /favorites/{event_id}`) and `/saved` page.
+- **Verified Reviews & Ratings**: 1–5 star ratings and comments for confirmed attendees with average scores.
+- **Banner Image Uploads**: Direct JPEG/PNG/WebP/GIF upload (`POST /uploads/banner`) served statically.
+- **Activity Notifications**: Real-time booking, cancellation, and waitlist alerts with unread Navbar badge and `/notifications` inbox.
+- **Rich Organizer Analytics**: Check-in rate, waitlist demand, average rating, and per-category performance breakdown.
+- **Security & Auth**: Purpose-scoped JWT password reset (`/password-reset/request`, `/password-reset/confirm`), `PUT /me/password`, sliding-window auth rate limiting, and `X-Process-Time` request timing headers.
+- **UI/UX & Deployment**: Plus Jakarta Sans display typography, redesigned hero and event cards, Railway/Render/Vercel/Docker deployment configs, and idempotent Alembic migrations `0001`–`0006`.
+
+## [1.0.0] — 2026-12-13
+
+### Added
+- Initial full-stack release with React, TypeScript, Tailwind CSS, FastAPI, SQLAlchemy, Alembic, and PostgreSQL.
+- JWT + bcrypt authentication, Event CRUD, search/filter/sort/pagination, single-seat booking, Attendee Dashboard, Organizer Dashboard, dark mode, and Docker Compose setup.

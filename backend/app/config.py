@@ -5,7 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     app_name: str = "EventHub API"
-    app_version: str = "1.0.0"
+    app_version: str = "2.0.0"
     environment: str = "development"
     database_url: str = "sqlite:///./eventhub.db"
     secret_key: str = "dev-secret-key-change-in-production-32bytes"
