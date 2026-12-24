@@ -52,7 +52,7 @@ npm run dev
 ## Testing & Verification
 
 ```bash
-# Backend tests (12 integration tests)
+# Backend tests (23 integration tests)
 cd backend
 .\.venv\Scripts\python.exe -m pytest -q
 
@@ -80,3 +80,5 @@ Demo accounts created by the seed script:
 
 - [REST API Reference](docs/API_REFERENCE.md)
 - [Deployment Guide](docs/DEPLOYMENT.md)
+- [3-Week v2.0 Roadmap](docs/ROADMAP.md)
+- [Changelog](CHANGELOG.md)

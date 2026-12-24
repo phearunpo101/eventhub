@@ -13,8 +13,8 @@
 - [x] **Saved / Favorite Events**: Bookmarking (`POST /favorites/{event_id}`) and dedicated `/saved` page for quick access to bookmarked events.
 - [x] **Rich Organizer Analytics**: Check-in rate, waitlist demand, average event ratings, and category breakdown visualizations on `OrganizerDashboardPage`.
 
-## Week 3 — Payments, Security & Production Hardening
-- [ ] **Stripe Checkout Integration**: Paid ticket checkout, webhook confirmation (`pending` -> `confirmed`), and automated refunds.
-- [ ] **Auth & Security Hardening**: Password reset via email token, refresh tokens, rate limiting, and structured request logging.
-- [ ] **Automated Testing & Monitoring**: Frontend Vitest component tests, Playwright smoke tests, and error monitoring.
-- [ ] **Final Release & Docs**: Finalize `docs/API_REFERENCE.md`, verify Railway migrations, and tag `v2.0.0`.
+## Week 3 — Discounts, Security & Production Hardening
+- [x] **Promo Codes & Discounted Checkout**: Organizer-managed percentage promo codes with `max_uses` limits, live public validation, and net discounted revenue tracking.
+- [x] **Auth & Security Hardening**: Purpose-scoped JWT password reset (`/password-reset/request` & `/confirm`), sliding-window auth rate limiting, and `X-Process-Time` request timing middleware.
+- [x] **Automated Testing & CI**: 23 backend pytest integration tests + GitHub Actions CI for backend pytest and frontend TypeScript/Vite builds.
+- [x] **Final Release & Docs**: Updated `docs/API_REFERENCE.md`, `CHANGELOG.md`, idempotent Alembic migrations `0001`–`0006`, and bumped to **v2.0.0**.

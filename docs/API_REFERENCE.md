@@ -17,6 +17,8 @@ All protected routes expect an `Authorization: Bearer <access_token>` header. Ev
 | --- | --- | --- | --- |
 | `POST` | `/register` | Public | Register a new `attendee` or `organizer` account and return a JWT |
 | `POST` | `/login` | Public | Authenticate with email/password and return a JWT |
+| `POST` | `/password-reset/request` | Public | Request a 15-minute purpose-scoped password reset token |
+| `POST` | `/password-reset/confirm` | Public | Reset account password using a valid reset token |
 | `GET` | `/me` | Authenticated | Return current user's profile |
 | `PUT` | `/me` | Authenticated | Update current user's name or email |
 | `PUT` | `/me/password` | Authenticated | Update current user's password (requires current password) |
@@ -84,3 +86,12 @@ All protected routes expect an `Authorization: Bearer <access_token>` header. Ev
 | `GET` | `/notifications/unread-count` | Authenticated | Return unread notification count for Navbar badge |
 | `POST` | `/notifications/{notification_id}/read` | Authenticated (Owner) | Mark a single notification as read |
 | `POST` | `/notifications/read-all` | Authenticated | Mark all unread notifications as read |
+
+## Promo Codes
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/events/{event_id}/promos/validate?code=...` | Public | Validate a promo code and preview its percentage discount |
+| `POST` | `/organizer/events/{event_id}/promos` | Organizer (Owner) | Create a percentage-off promo code with optional `max_uses` |
+| `GET` | `/organizer/events/{event_id}/promos` | Organizer (Owner) | List all promo codes and redemption counts for an event |
+| `DELETE` | `/organizer/events/{event_id}/promos/{promo_id}` | Organizer (Owner) | Deactivate an existing promo code |
