@@ -17,7 +17,13 @@ def create_booking(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> BookingResponse:
-    return booking_service.create_booking(db, current_user, payload.event_id, payload.quantity)
+    return booking_service.create_booking(
+        db,
+        current_user,
+        payload.event_id,
+        payload.quantity,
+        payload.promo_code,
+    )
 
 
 @router.get("/me", response_model=list[BookingResponse])

@@ -28,20 +28,29 @@ def get_organizer_dashboard(db: Session, organizer: User) -> OrganizerDashboardR
 
     event_ids = [event.id for event in events]
     booking_counts: dict[int, int] = {}
+    revenue_totals: dict[int, Decimal] = {}
     checked_in_counts: dict[int, int] = {}
     waitlist_counts: dict[int, int] = {}
     rating_stats: dict[int, tuple[float, int]] = {}
 
     if event_ids:
         booked_rows = db.execute(
-            select(Booking.event_id, func.coalesce(func.sum(Booking.quantity), 0))
+            select(
+                Booking.event_id,
+                func.coalesce(func.sum(Booking.quantity), 0),
+                func.coalesce(func.sum(Booking.total_paid), Decimal("0.00")),
+            )
             .where(
                 Booking.event_id.in_(event_ids),
                 Booking.status == BookingStatus.CONFIRMED,
             )
             .group_by(Booking.event_id)
         ).all()
-        booking_counts = {event_id: int(count or 0) for event_id, count in booked_rows}
+        booking_counts = {event_id: int(count or 0) for event_id, count, _ in booked_rows}
+        revenue_totals = {
+            event_id: Decimal(rev or 0).quantize(Decimal("0.01"))
+            for event_id, _, rev in booked_rows
+        }
 
         checkin_rows = db.execute(
             select(Booking.event_id, func.coalesce(func.sum(Booking.quantity), 0))
@@ -93,7 +102,7 @@ def get_organizer_dashboard(db: Session, organizer: User) -> OrganizerDashboardR
         checked_in = checked_in_counts.get(event.id, 0)
         waitlisted = waitlist_counts.get(event.id, 0)
         available = max(event.capacity - booked, 0)
-        revenue = (event.price * booked).quantize(Decimal("0.01"))
+        revenue = revenue_totals.get(event.id, Decimal("0.00"))
         occupancy = round((booked / event.capacity) * 100, 1) if event.capacity > 0 else 0.0
 
         event_avg_rating: float | None = None

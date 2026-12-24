@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 import secrets
 
 from fastapi import HTTPException, status
@@ -9,7 +10,7 @@ from app.models.booking import Booking, BookingStatus
 from app.models.event import Event, EventStatus
 from app.models.user import User
 from app.schemas.booking import AttendeeDashboardStats, BookingResponse
-from app.services import notification_service
+from app.services import notification_service, promo_service
 from app.services.event_service import get_event_or_404
 
 
@@ -33,7 +34,13 @@ def _confirmed_count_for_event(db: Session, event_id: int) -> int:
     )
 
 
-def create_booking(db: Session, user: User, event_id: int, quantity: int = 1) -> BookingResponse:
+def create_booking(
+    db: Session,
+    user: User,
+    event_id: int,
+    quantity: int = 1,
+    promo_code: str | None = None,
+) -> BookingResponse:
     event: Event = get_event_or_404(db, event_id)
 
     if event.organizer_id == user.id:
@@ -80,11 +87,30 @@ def create_booking(db: Session, user: User, event_id: int, quantity: int = 1) ->
             detail=f"Only {remaining} seat(s) remaining for this event.",
         )
 
+    base_total = (event.price * quantity).quantize(Decimal("0.01"))
+    applied_promo_code: str | None = None
+    total_paid = base_total
+
+    if promo_code and promo_code.strip():
+        promo = promo_service.resolve_usable_promo(db, event.id, promo_code)
+        if not promo:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid, inactive, or fully redeemed promo code.",
+            )
+        discount_factor = Decimal(100 - promo.discount_percent) / Decimal(100)
+        total_paid = (base_total * discount_factor).quantize(Decimal("0.01"))
+        applied_promo_code = promo.code
+        promo.used_count += 1
+        db.add(promo)
+
     booking = Booking(
         user_id=user.id,
         event_id=event.id,
         quantity=quantity,
         ticket_code=_generate_ticket_code(event.id),
+        promo_code_used=applied_promo_code,
+        total_paid=total_paid,
         status=BookingStatus.CONFIRMED,
     )
     db.add(booking)
