@@ -95,6 +95,8 @@ export interface BookingItem {
   event_id: number;
   quantity: number;
   ticket_code: string | null;
+  promo_code_used: string | null;
+  total_paid: string;
   booking_date: string;
   checked_in_at: string | null;
   status: BookingStatus;
@@ -206,4 +208,22 @@ export interface NotificationItem {
 
 export interface UnreadCountResponse {
   unread_count: number;
+}
+
+export interface PromoCodeItem {
+  id: number;
+  event_id: number;
+  code: string;
+  discount_percent: number;
+  max_uses: number | null;
+  used_count: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface PromoValidation {
+  valid: boolean;
+  code: string;
+  discount_percent: number;
+  message: string;
 }
