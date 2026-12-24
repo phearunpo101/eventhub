@@ -13,6 +13,7 @@ import {
   Mail,
   MapPin,
   Share2,
+  Tag,
   Ticket,
   User as UserIcon,
   Users,
@@ -29,8 +30,9 @@ import { getErrorMessage } from '../services/api';
 import { bookingService } from '../services/bookingService';
 import { eventService } from '../services/eventService';
 import { favoriteService } from '../services/favoriteService';
+import { promoService } from '../services/promoService';
 import { waitlistService } from '../services/waitlistService';
-import type { BookingItem, EventItem, WaitlistStatus } from '../types';
+import type { BookingItem, EventItem, PromoValidation, WaitlistStatus } from '../types';
 import { downloadEventIcs } from '../utils/calendar';
 import {
   formatEventDate,
@@ -53,6 +55,9 @@ export function EventDetailPage() {
   const [favoriteBusy, setFavoriteBusy] = useState(false);
   const [waitlistBusy, setWaitlistBusy] = useState(false);
   const [quantity, setQuantity] = useState(1);
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState<PromoValidation | null>(null);
+  const [promoBusy, setPromoBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [bookingBusy, setBookingBusy] = useState(false);
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
@@ -129,8 +134,14 @@ export function EventDetailPage() {
 
     setBookingBusy(true);
     try {
-      const created = await bookingService.create(event.id, quantity);
+      const created = await bookingService.create(
+        event.id,
+        quantity,
+        appliedPromo?.valid ? appliedPromo.code : undefined
+      );
       setExistingBooking(created);
+      setAppliedPromo(null);
+      setPromoInput('');
       setEvent((prev) =>
         prev
           ? {
@@ -210,6 +221,20 @@ export function EventDetailPage() {
     }
   };
 
+  const handleApplyPromo = async () => {
+    if (!event || !promoInput.trim()) return;
+    setPromoBusy(true);
+    try {
+      const res = await promoService.validate(event.id, promoInput.trim());
+      setAppliedPromo(res);
+      showToast(res.message, res.valid ? 'success' : 'error');
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Could not validate promo code.'), 'error');
+    } finally {
+      setPromoBusy(false);
+    }
+  };
+
   const handleWaitlistToggle = async () => {
     if (!event) return;
     if (!isAuthenticated) {
@@ -261,6 +286,9 @@ export function EventDetailPage() {
   const notPublished = event.status !== 'published';
   const maxSelectableQty = Math.max(1, Math.min(10, event.available_seats));
   const unitPrice = Number(event.price) || 0;
+  const selectedQty = Math.min(quantity, maxSelectableQty);
+  const discountMultiplier = appliedPromo?.valid ? (100 - appliedPromo.discount_percent) / 100 : 1;
+  const computedTotal = unitPrice * selectedQty * discountMultiplier;
   const bookedPercent =
     event.capacity > 0 ? Math.min(100, Math.round((event.booked_count / event.capacity) * 100)) : 0;
 
@@ -466,34 +494,66 @@ export function EventDetailPage() {
               ) : (
                 <>
                   {!soldOut && !past && !notPublished && (
-                    <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-900/60">
-                      <label
-                        htmlFor="ticket-qty"
-                        className="font-semibold text-slate-700 dark:text-slate-300"
-                      >
-                        Tickets
-                      </label>
-                      <div className="flex items-center gap-2">
-                        <select
-                          id="ticket-qty"
-                          value={Math.min(quantity, maxSelectableQty)}
-                          onChange={(e) => setQuantity(Number(e.target.value))}
-                          className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-900/60">
+                        <label
+                          htmlFor="ticket-qty"
+                          className="font-semibold text-slate-700 dark:text-slate-300"
                         >
-                          {Array.from({ length: maxSelectableQty }, (_, idx) => idx + 1).map(
-                            (num) => (
-                              <option key={num} value={num}>
-                                {num}
-                              </option>
-                            )
+                          Tickets
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <select
+                            id="ticket-qty"
+                            value={selectedQty}
+                            onChange={(e) => setQuantity(Number(e.target.value))}
+                            className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                          >
+                            {Array.from({ length: maxSelectableQty }, (_, idx) => idx + 1).map(
+                              (num) => (
+                                <option key={num} value={num}>
+                                  {num}
+                                </option>
+                              )
+                            )}
+                          </select>
+                          {unitPrice > 0 && (
+                            <span className="font-bold text-slate-900 dark:text-white">
+                              {formatPrice(computedTotal)}
+                            </span>
                           )}
-                        </select>
-                        {unitPrice > 0 && (
-                          <span className="font-bold text-slate-900 dark:text-white">
-                            {formatPrice(unitPrice * Math.min(quantity, maxSelectableQty))}
-                          </span>
-                        )}
+                        </div>
                       </div>
+
+                      {unitPrice > 0 && (
+                        <div className="flex gap-1.5">
+                          <div className="relative flex-1">
+                            <Tag className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                            <input
+                              type="text"
+                              value={promoInput}
+                              onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+                              placeholder="Promo code"
+                              aria-label="Promo code"
+                              className="input-field py-1.5 pl-8 text-xs uppercase"
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            disabled={promoBusy || !promoInput.trim()}
+                            onClick={handleApplyPromo}
+                            className="btn-secondary px-3 py-1.5 text-xs"
+                          >
+                            {promoBusy ? '...' : 'Apply'}
+                          </button>
+                        </div>
+                      )}
+
+                      {appliedPromo?.valid && (
+                        <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                          Code {appliedPromo.code} applied ({appliedPromo.discount_percent}% off)
+                        </p>
+                      )}
                     </div>
                   )}
                   {soldOut && !past && !notPublished ? (
