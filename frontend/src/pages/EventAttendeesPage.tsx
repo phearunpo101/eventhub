@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Circle, Download, Mail, Search, Users } from 'lucide-react';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingSpinner } from '../components/LoadingSpinner';
+import { OrganizerPromoPanel } from '../components/OrganizerPromoPanel';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
@@ -283,6 +284,8 @@ export function EventAttendeesPage() {
           />
         )}
       </div>
+
+      {event && <OrganizerPromoPanel eventId={event.id} />}
     </div>
   );
 }
