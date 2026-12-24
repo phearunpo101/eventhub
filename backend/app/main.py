@@ -26,6 +26,7 @@ from app.routes import (
     favorites,
     notifications,
     organizer,
+    promos,
     reviews,
     uploads,
     users,
@@ -75,6 +76,7 @@ def create_app() -> FastAPI:
     application.include_router(waitlist.router)
     application.include_router(favorites.router)
     application.include_router(reviews.router)
+    application.include_router(promos.router)
     application.include_router(notifications.router)
     application.include_router(uploads.router)
 
