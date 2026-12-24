@@ -2,11 +2,21 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.authentication.security import create_access_token, hash_password, verify_password
+from app.authentication.security import (
+    create_access_token,
+    create_password_reset_token,
+    decode_password_reset_token,
+    hash_password,
+    verify_password,
+)
+from app.config import get_settings
 from app.models.user import User
 from app.schemas.user import (
     AuthResponse,
     PasswordChangeRequest,
+    PasswordResetConfirm,
+    PasswordResetRequest,
+    PasswordResetResponse,
     UserLogin,
     UserRegister,
     UserResponse,
@@ -92,4 +102,39 @@ def change_password(db: Session, current_user: User, payload: PasswordChangeRequ
     current_user.password_hash = hash_password(payload.new_password)
     db.add(current_user)
     db.commit()
+
+
+def request_password_reset(db: Session, payload: PasswordResetRequest) -> PasswordResetResponse:
+    normalized_email = payload.email.strip().lower()
+    user = db.scalar(select(User).where(User.email == normalized_email))
+    token: str | None = None
+    if user:
+        token = create_password_reset_token(user.id)
+
+    settings = get_settings()
+    return PasswordResetResponse(
+        message="If an account exists for that email, a password reset token has been issued.",
+        reset_token=token if not settings.is_production else None,
+    )
+
+
+def confirm_password_reset(db: Session, payload: PasswordResetConfirm) -> dict[str, str]:
+    user_id = decode_password_reset_token(payload.token)
+    if user_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired password reset token.",
+        )
+
+    user = db.get(User, user_id)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Account not found.",
+        )
+
+    user.password_hash = hash_password(payload.new_password)
+    db.add(user)
+    db.commit()
+    return {"message": "Password has been reset successfully. You may now log in."}
 
