@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { EmptyState } from '../components/EmptyState';
+import { EventAnnouncementsSection } from '../components/EventAnnouncementsSection';
 import { EventReviewsSection } from '../components/EventReviewsSection';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { useAuth } from '../hooks/useAuth';
@@ -426,6 +427,8 @@ export function EventDetailPage() {
             </p>
           </section>
 
+          <EventAnnouncementsSection eventId={event.id} isOwner={isOwner} />
+
           <EventReviewsSection
             eventId={event.id}
             canReview={Boolean(existingBooking) && !isOwner}
@@ -617,9 +620,12 @@ export function EventDetailPage() {
                   <UserIcon className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate font-bold text-slate-900 dark:text-white">
+                  <Link
+                    to={`/organizers/${event.organizer.id}`}
+                    className="block truncate font-bold text-slate-900 transition hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400"
+                  >
                     {event.organizer.name}
-                  </p>
+                  </Link>
                   <p className="flex items-center gap-1 truncate text-xs text-slate-500 dark:text-slate-400">
                     <Mail className="h-3.5 w-3.5 shrink-0" />
                     {event.organizer.email}
