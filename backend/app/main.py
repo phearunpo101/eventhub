@@ -21,6 +21,7 @@ from app.models import (  # noqa: F401
     WaitlistEntry,
 )
 from app.routes import (
+    announcements,
     auth,
     bookings,
     events,
@@ -78,6 +79,7 @@ def create_app() -> FastAPI:
     application.include_router(favorites.router)
     application.include_router(reviews.router)
     application.include_router(promos.router)
+    application.include_router(announcements.router)
     application.include_router(notifications.router)
     application.include_router(uploads.router)
 
