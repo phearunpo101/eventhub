@@ -39,6 +39,8 @@ export interface EventItem {
   organizer: OrganizerSummary | null;
   booked_count: number;
   available_seats: number;
+  average_rating: number | null;
+  review_count: number;
   created_at: string;
 }
 
@@ -226,4 +228,24 @@ export interface PromoValidation {
   code: string;
   discount_percent: number;
   message: string;
+}
+
+export interface AnnouncementItem {
+  id: number;
+  event_id: number;
+  author_id: number;
+  author_name: string;
+  title: string;
+  message: string;
+  created_at: string;
+}
+
+export interface PublicOrganizerProfile {
+  id: number;
+  name: string;
+  joined_at: string;
+  published_events_count: number;
+  total_reviews: number;
+  average_rating: number | null;
+  events: EventItem[];
 }

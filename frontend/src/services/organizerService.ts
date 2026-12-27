@@ -1,7 +1,17 @@
 import { api } from './api';
-import type { BookingStatus, EventAttendeeEntry, OrganizerDashboard } from '../types';
+import type {
+  BookingStatus,
+  EventAttendeeEntry,
+  OrganizerDashboard,
+  PublicOrganizerProfile,
+} from '../types';
 
 export const organizerService = {
+  async getPublicProfile(organizerId: number): Promise<PublicOrganizerProfile> {
+    const { data } = await api.get<PublicOrganizerProfile>(`/organizers/${organizerId}`);
+    return data;
+  },
+
   async getDashboard(): Promise<OrganizerDashboard> {
     const { data } = await api.get<OrganizerDashboard>('/organizer/dashboard');
     return data;
