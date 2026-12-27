@@ -1,3 +1,4 @@
+from app.models.announcement import EventAnnouncement
 from app.models.booking import Booking, BookingStatus
 from app.models.event import Event, EventStatus
 from app.models.favorite import FavoriteEvent
@@ -12,6 +13,7 @@ __all__ = [
     "UserRole",
     "Event",
     "EventStatus",
+    "EventAnnouncement",
     "Booking",
     "BookingStatus",
     "WaitlistEntry",

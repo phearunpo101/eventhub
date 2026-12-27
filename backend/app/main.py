@@ -12,6 +12,7 @@ from app.database.session import Base, engine, get_db
 from app.models import (  # noqa: F401
     Booking,
     Event,
+    EventAnnouncement,
     FavoriteEvent,
     Notification,
     PromoCode,
