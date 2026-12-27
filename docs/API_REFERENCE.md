@@ -53,6 +53,7 @@ All protected routes expect an `Authorization: Bearer <access_token>` header. Ev
 | `GET` | `/organizer/dashboard` | Organizer | Aggregate KPIs (events, bookings, revenue, occupancy, check-in rate, waitlist demand, average rating), category breakdown, and per-event metrics |
 | `GET` | `/organizer/events/{event_id}/attendees` | Organizer (Owner) | List event attendees with quantity, ticket code, check-in timestamp, and optional `status` filter |
 | `POST` | `/organizer/events/{event_id}/attendees/{booking_id}/checkin` | Organizer (Owner) | Toggle attendee check-in status (`checked_in_at`) for a confirmed booking |
+| `GET` | `/organizers/{organizer_id}` | Public | Public organizer profile with stats, average rating, and published events |
 
 ## Waitlist
 
@@ -95,3 +96,11 @@ All protected routes expect an `Authorization: Bearer <access_token>` header. Ev
 | `POST` | `/organizer/events/{event_id}/promos` | Organizer (Owner) | Create a percentage-off promo code with optional `max_uses` |
 | `GET` | `/organizer/events/{event_id}/promos` | Organizer (Owner) | List all promo codes and redemption counts for an event |
 | `DELETE` | `/organizer/events/{event_id}/promos/{promo_id}` | Organizer (Owner) | Deactivate an existing promo code |
+
+## Event Announcements
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/events/{event_id}/announcements` | Public | List organizer announcements for an event (newest first) |
+| `POST` | `/events/{event_id}/announcements` | Organizer (Owner) | Post an event announcement and notify all confirmed attendees |
+| `DELETE` | `/events/{event_id}/announcements/{announcement_id}` | Organizer (Owner) | Delete an event announcement |

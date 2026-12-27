@@ -2,6 +2,14 @@
 
 All notable changes to **EventHub** are documented in this file.
 
+## [2.1.0] — 2026-12-27
+
+### Added
+- **Event Announcements**: Organizers can post event updates (`POST /events/{id}/announcements`) that automatically fan out in-app notifications to every confirmed attendee.
+- **Public Organizer Profiles**: Public `/organizers/:id` pages (`GET /organizers/{id}`) showcasing organizer stats, average rating, and published events.
+- **Live Event Rating Badges**: Grouped `average_rating` and `review_count` returned on event listings and displayed as star pills on `EventCard`.
+- **Alembic Migration `0007`**: Idempotent migration for `event_announcements`.
+
 ## [2.0.0] — 2026-12-24
 
 ### Added
