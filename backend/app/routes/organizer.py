@@ -5,10 +5,23 @@ from app.authentication.dependencies import require_organizer
 from app.database.session import get_db
 from app.models.booking import BookingStatus
 from app.models.user import User
-from app.schemas.organizer import EventAttendeeEntry, OrganizerDashboardResponse
+from app.schemas.organizer import (
+    EventAttendeeEntry,
+    OrganizerDashboardResponse,
+    PublicOrganizerProfile,
+)
 from app.services import organizer_service
 
 router = APIRouter(prefix="/organizer", tags=["Organizer"])
+public_router = APIRouter(prefix="/organizers", tags=["Organizer"])
+
+
+@public_router.get("/{organizer_id}", response_model=PublicOrganizerProfile)
+def get_public_organizer_profile(
+    organizer_id: int,
+    db: Session = Depends(get_db),
+) -> PublicOrganizerProfile:
+    return organizer_service.get_public_organizer_profile(db, organizer_id)
 
 
 @router.get("/dashboard", response_model=OrganizerDashboardResponse)

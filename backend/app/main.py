@@ -75,6 +75,7 @@ def create_app() -> FastAPI:
     application.include_router(events.router)
     application.include_router(bookings.router)
     application.include_router(organizer.router)
+    application.include_router(organizer.public_router)
     application.include_router(waitlist.router)
     application.include_router(favorites.router)
     application.include_router(reviews.router)

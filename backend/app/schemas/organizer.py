@@ -4,6 +4,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.models.booking import BookingStatus
 from app.models.event import EventStatus
+from app.schemas.event import EventResponse
 
 
 class CategoryBreakdownItem(BaseModel):
@@ -57,3 +58,13 @@ class EventAttendeeEntry(BaseModel):
     checked_in_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class PublicOrganizerProfile(BaseModel):
+    id: int
+    name: str
+    joined_at: datetime
+    published_events_count: int = 0
+    total_reviews: int = 0
+    average_rating: float | None = None
+    events: list[EventResponse] = []

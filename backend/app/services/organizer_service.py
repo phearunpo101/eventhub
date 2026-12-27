@@ -6,17 +6,23 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.booking import Booking, BookingStatus
-from app.models.event import Event
+from app.models.event import Event, EventStatus
 from app.models.review import Review
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.models.waitlist import WaitlistEntry
 from app.schemas.organizer import (
     CategoryBreakdownItem,
     EventAttendeeEntry,
     OrganizerDashboardResponse,
     OrganizerEventMetrics,
+    PublicOrganizerProfile,
 )
-from app.services.event_service import get_event_or_404
+from app.services.event_service import (
+    _confirmed_booking_counts,
+    _event_rating_stats,
+    get_event_or_404,
+    serialize_event,
+)
 
 
 def get_organizer_dashboard(db: Session, organizer: User) -> OrganizerDashboardResponse:
@@ -261,3 +267,55 @@ def toggle_attendee_checkin(
     db.commit()
     db.refresh(booking)
     return _serialize_attendee_entry(booking)
+
+
+def get_public_organizer_profile(db: Session, organizer_id: int) -> PublicOrganizerProfile:
+    organizer = db.get(User, organizer_id)
+    if not organizer or organizer.role != UserRole.ORGANIZER:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Organizer not found.",
+        )
+
+    events = db.scalars(
+        select(Event)
+        .options(joinedload(Event.organizer))
+        .where(
+            Event.organizer_id == organizer.id,
+            Event.status == EventStatus.PUBLISHED,
+        )
+        .order_by(Event.date.asc(), Event.start_time.asc())
+    ).all()
+
+    event_ids = [event.id for event in events]
+    counts = _confirmed_booking_counts(db, event_ids)
+    ratings = _event_rating_stats(db, event_ids)
+
+    total_reviews = 0
+    weighted_sum = 0.0
+    serialized_events = []
+    for event in events:
+        avg_val, review_cnt = ratings.get(event.id, (None, 0))
+        if avg_val is not None and review_cnt > 0:
+            weighted_sum += avg_val * review_cnt
+            total_reviews += review_cnt
+        serialized_events.append(
+            serialize_event(
+                event,
+                counts.get(event.id, 0),
+                average_rating=avg_val,
+                review_count=review_cnt,
+            )
+        )
+
+    overall_avg = round(weighted_sum / total_reviews, 1) if total_reviews > 0 else None
+
+    return PublicOrganizerProfile(
+        id=organizer.id,
+        name=organizer.name,
+        joined_at=organizer.created_at,
+        published_events_count=len(serialized_events),
+        total_reviews=total_reviews,
+        average_rating=overall_avg,
+        events=serialized_events,
+    )
