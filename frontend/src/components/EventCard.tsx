@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Calendar, Clock, MapPin, Users } from 'lucide-react';
+import { ArrowUpRight, Calendar, Clock, MapPin, Star, Users } from 'lucide-react';
 import type { EventItem } from '../types';
 import {
   formatEventDate,
@@ -76,6 +76,14 @@ export function EventCard({ event }: EventCardProps) {
             {dateChip.day}
           </span>
         </div>
+
+        {event.review_count > 0 && event.average_rating !== null && (
+          <div className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-slate-950/80 px-2.5 py-1 text-xs font-bold text-white shadow-sm backdrop-blur-sm">
+            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+            <span>{event.average_rating.toFixed(1)}</span>
+            <span className="font-normal text-slate-300">({event.review_count})</span>
+          </div>
+        )}
       </div>
 
       <div className="flex flex-1 flex-col p-5">
