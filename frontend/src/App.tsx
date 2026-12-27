@@ -14,6 +14,11 @@ const EventsPage = lazy(() =>
 const EventDetailPage = lazy(() =>
   import('./pages/EventDetailPage').then((m) => ({ default: m.EventDetailPage }))
 );
+const PublicOrganizerProfilePage = lazy(() =>
+  import('./pages/PublicOrganizerProfilePage').then((m) => ({
+    default: m.PublicOrganizerProfilePage,
+  }))
+);
 const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 const ForgotPasswordPage = lazy(() =>
   import('./pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage }))
@@ -70,6 +75,7 @@ export default function App() {
                   <Route path="/" element={<HomePage />} />
                   <Route path="/events" element={<EventsPage />} />
                   <Route path="/events/:id" element={<EventDetailPage />} />
+                  <Route path="/organizers/:id" element={<PublicOrganizerProfilePage />} />
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                   <Route path="/reset-password" element={<ResetPasswordPage />} />
