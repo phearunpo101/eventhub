@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.models.booking import Booking, BookingStatus
 from app.models.event import Event, EventStatus
+from app.models.review import Review
 from app.models.user import User
 from app.schemas.event import (
     EventCreate,
@@ -31,7 +32,26 @@ def _confirmed_booking_counts(db: Session, event_ids: list[int]) -> dict[int, in
     return {event_id: int(count or 0) for event_id, count in rows}
 
 
-def serialize_event(event: Event, booked_count: int) -> EventResponse:
+def _event_rating_stats(db: Session, event_ids: list[int]) -> dict[int, tuple[float | None, int]]:
+    if not event_ids:
+        return {}
+    rows = db.execute(
+        select(Review.event_id, func.avg(Review.rating), func.count(Review.id))
+        .where(Review.event_id.in_(event_ids))
+        .group_by(Review.event_id)
+    ).all()
+    return {
+        event_id: (round(float(avg_val), 1) if avg_val is not None else None, int(cnt or 0))
+        for event_id, avg_val, cnt in rows
+    }
+
+
+def serialize_event(
+    event: Event,
+    booked_count: int,
+    average_rating: float | None = None,
+    review_count: int = 0,
+) -> EventResponse:
     available = max(event.capacity - booked_count, 0)
     return EventResponse(
         id=event.id,
@@ -50,6 +70,8 @@ def serialize_event(event: Event, booked_count: int) -> EventResponse:
         organizer=OrganizerSummary.model_validate(event.organizer) if event.organizer else None,
         booked_count=booked_count,
         available_seats=available,
+        average_rating=average_rating,
+        review_count=review_count,
         created_at=event.created_at,
     )
 
@@ -120,8 +142,18 @@ def list_events(
 
     events = db.scalars(stmt.order_by(*order_clauses).offset(offset).limit(limit)).all()
 
-    counts = _confirmed_booking_counts(db, [e.id for e in events])
-    items = [serialize_event(e, counts.get(e.id, 0)) for e in events]
+    event_ids = [e.id for e in events]
+    counts = _confirmed_booking_counts(db, event_ids)
+    ratings = _event_rating_stats(db, event_ids)
+    items = [
+        serialize_event(
+            e,
+            counts.get(e.id, 0),
+            average_rating=ratings.get(e.id, (None, 0))[0],
+            review_count=ratings.get(e.id, (None, 0))[1],
+        )
+        for e in events
+    ]
 
     return PaginatedEventsResponse(
         items=items,
@@ -147,7 +179,13 @@ def get_event_or_404(db: Session, event_id: int) -> Event:
 def get_event_detail(db: Session, event_id: int) -> EventResponse:
     event = get_event_or_404(db, event_id)
     counts = _confirmed_booking_counts(db, [event.id])
-    return serialize_event(event, counts.get(event.id, 0))
+    avg_rating, review_count = _event_rating_stats(db, [event.id]).get(event.id, (None, 0))
+    return serialize_event(
+        event,
+        counts.get(event.id, 0),
+        average_rating=avg_rating,
+        review_count=review_count,
+    )
 
 
 def create_event(db: Session, organizer: User, payload: EventCreate) -> EventResponse:

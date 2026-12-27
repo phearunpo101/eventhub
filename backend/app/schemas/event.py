@@ -146,6 +146,8 @@ class EventResponse(BaseModel):
     organizer: OrganizerSummary | None = None
     booked_count: int = 0
     available_seats: int = 0
+    average_rating: float | None = None
+    review_count: int = 0
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
