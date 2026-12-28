@@ -1,6 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, Clock, ExternalLink, MapPin, Ticket, XCircle } from 'lucide-react';
+import {
+  Calendar,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  MapPin,
+  Tag,
+  Ticket,
+  XCircle,
+} from 'lucide-react';
 import type { BookingItem } from '../types';
 import {
   formatEventDate,
@@ -63,6 +72,18 @@ export function BookingCard({ booking, cancelling, onCancel }: BookingCardProps)
                 {event.category}
               </span>
             )}
+            {booking.checked_in_at && !isCancelled && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-700 dark:bg-sky-950/50 dark:text-sky-300">
+                <CheckCircle2 className="h-3 w-3" />
+                Checked In
+              </span>
+            )}
+            {booking.promo_code_used && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                <Tag className="h-3 w-3" />
+                {booking.promo_code_used}
+              </span>
+            )}
             <span className="text-xs font-medium text-slate-400">
               {booking.ticket_code ?? `Ref #${booking.id}`} · {booking.quantity ?? 1}{' '}
               {(booking.quantity ?? 1) === 1 ? 'ticket' : 'tickets'} · Booked {bookedOn}
@@ -97,7 +118,11 @@ export function BookingCard({ booking, cancelling, onCancel }: BookingCardProps)
                 {event.location}
               </span>
               <span className="font-semibold text-slate-700 dark:text-slate-200">
-                {formatPrice(event.price)}
+                {formatPrice(
+                  booking.total_paid !== undefined && booking.total_paid !== null
+                    ? booking.total_paid
+                    : event.price
+                )}
               </span>
             </div>
           )}
