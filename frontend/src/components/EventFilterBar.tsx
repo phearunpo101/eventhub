@@ -1,4 +1,4 @@
-import { MapPin, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { MapPin, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import type { EventSortOption } from '../services/eventService';
 import { EVENT_CATEGORIES } from '../types';
 
@@ -128,6 +128,61 @@ export function EventFilterBar({
           </button>
         )}
       </div>
+
+      {hasActiveFilters && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+          {filters.search.trim() && (
+            <button
+              type="button"
+              onClick={() => onChange({ search: '' })}
+              className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300"
+            >
+              Search: &ldquo;{filters.search.trim()}&rdquo;
+              <X className="h-3 w-3" />
+            </button>
+          )}
+          {filters.category && (
+            <button
+              type="button"
+              onClick={() => onChange({ category: '' })}
+              className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300"
+            >
+              Category: {filters.category}
+              <X className="h-3 w-3" />
+            </button>
+          )}
+          {filters.location.trim() && (
+            <button
+              type="button"
+              onClick={() => onChange({ location: '' })}
+              className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300"
+            >
+              Location: {filters.location.trim()}
+              <X className="h-3 w-3" />
+            </button>
+          )}
+          {filters.upcomingOnly && (
+            <button
+              type="button"
+              onClick={() => onChange({ upcomingOnly: false })}
+              className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-300"
+            >
+              Upcoming only
+              <X className="h-3 w-3" />
+            </button>
+          )}
+          {filters.freeOnly && (
+            <button
+              type="button"
+              onClick={() => onChange({ freeOnly: false })}
+              className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-300"
+            >
+              Free events
+              <X className="h-3 w-3" />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
