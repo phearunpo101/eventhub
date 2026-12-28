@@ -2,6 +2,14 @@
 
 All notable changes to **EventHub** are documented in this file.
 
+## [2.2.0] — 2026-12-28
+
+### Added & Improved
+- **Auth UI Polish**: Ambient gradient backdrops and show/hide password toggles on `LoginPage` and `RegisterPage`.
+- **Filter UX**: Removable active filter chips and `/` keyboard shortcut to focus search in `EventFilterBar`.
+- **Related Events**: "More in Category" recommendations section on `EventDetailPage`.
+- **Booking & Layout Polish**: Promo code & checked-in pills with net `total_paid` on `BookingCard`, multi-column `Footer` with category quick links, dashed `EmptyState` cards, accessible `LoadingSpinner`, and floating `BackToTopButton`.
+
 ## [2.1.0] — 2026-12-27
 
 ### Added
