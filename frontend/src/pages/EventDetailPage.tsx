@@ -24,6 +24,7 @@ import { EmptyState } from '../components/EmptyState';
 import { EventAnnouncementsSection } from '../components/EventAnnouncementsSection';
 import { EventReviewsSection } from '../components/EventReviewsSection';
 import { LoadingSpinner } from '../components/LoadingSpinner';
+import { RelatedEventsSection } from '../components/RelatedEventsSection';
 import { useAuth } from '../hooks/useAuth';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useToast } from '../hooks/useToast';
@@ -636,6 +637,8 @@ export function EventDetailPage() {
           )}
         </aside>
       </div>
+
+      <RelatedEventsSection currentEventId={event.id} category={event.category} />
 
       <ConfirmModal
         open={confirmCancelOpen}
