@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router-dom';
+import { BackToTopButton } from '../components/BackToTopButton';
 import { Footer } from '../components/Footer';
 import { Navbar } from '../components/Navbar';
 import { ScrollToTop } from '../components/ScrollToTop';
@@ -12,6 +13,7 @@ export function MainLayout() {
         <Outlet />
       </main>
       <Footer />
+      <BackToTopButton />
     </div>
   );
 }
