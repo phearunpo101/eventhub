@@ -269,6 +269,51 @@ def toggle_attendee_checkin(
     return _serialize_attendee_entry(booking)
 
 
+def checkin_by_ticket_code(
+    db: Session,
+    event_id: int,
+    ticket_code: str,
+    organizer: User,
+) -> EventAttendeeEntry:
+    event = get_event_or_404(db, event_id)
+    if event.organizer_id != organizer.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not authorized to manage check-in for this event.",
+        )
+
+    cleaned = ticket_code.strip().upper()
+    booking = db.scalar(
+        select(Booking)
+        .options(joinedload(Booking.user))
+        .where(
+            Booking.event_id == event.id,
+            func.upper(Booking.ticket_code) == cleaned,
+        )
+    )
+    if not booking:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No ticket found with code '{cleaned}' for this event.",
+        )
+    if booking.status != BookingStatus.CONFIRMED:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This ticket belongs to a cancelled booking.",
+        )
+    if booking.checked_in_at is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Ticket '{cleaned}' is already checked in.",
+        )
+
+    booking.checked_in_at = datetime.now(timezone.utc)
+    db.add(booking)
+    db.commit()
+    db.refresh(booking)
+    return _serialize_attendee_entry(booking)
+
+
 def get_public_organizer_profile(db: Session, organizer_id: int) -> PublicOrganizerProfile:
     organizer = db.get(User, organizer_id)
     if not organizer or organizer.role != UserRole.ORGANIZER:

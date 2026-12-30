@@ -6,6 +6,7 @@ from app.database.session import get_db
 from app.models.booking import BookingStatus
 from app.models.user import User
 from app.schemas.organizer import (
+    CheckInByCodeRequest,
     EventAttendeeEntry,
     OrganizerDashboardResponse,
     PublicOrganizerProfile,
@@ -61,5 +62,23 @@ def toggle_attendee_checkin(
         db=db,
         event_id=event_id,
         booking_id=booking_id,
+        organizer=organizer,
+    )
+
+
+@router.post(
+    "/events/{event_id}/checkin-by-code",
+    response_model=EventAttendeeEntry,
+)
+def checkin_by_code(
+    event_id: int,
+    payload: CheckInByCodeRequest,
+    organizer: User = Depends(require_organizer),
+    db: Session = Depends(get_db),
+) -> EventAttendeeEntry:
+    return organizer_service.checkin_by_ticket_code(
+        db=db,
+        event_id=event_id,
+        ticket_code=payload.ticket_code,
         organizer=organizer,
     )

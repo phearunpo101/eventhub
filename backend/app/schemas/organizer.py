@@ -1,6 +1,6 @@
 from datetime import date as DateType, datetime
 from decimal import Decimal
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.booking import BookingStatus
 from app.models.event import EventStatus
@@ -68,3 +68,7 @@ class PublicOrganizerProfile(BaseModel):
     total_reviews: int = 0
     average_rating: float | None = None
     events: list[EventResponse] = []
+
+
+class CheckInByCodeRequest(BaseModel):
+    ticket_code: str = Field(..., min_length=4, max_length=32)
