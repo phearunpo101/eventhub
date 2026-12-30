@@ -5,6 +5,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.config import get_settings
 from app.database.session import Base, get_db
 from app.main import app
 
@@ -28,6 +29,10 @@ def db_session() -> Generator[Session, None, None]:
 
 @pytest.fixture()
 def client(db_session: Session) -> Generator[TestClient, None, None]:
+    settings = get_settings()
+    prev_rate_limit = settings.rate_limit_enabled
+    settings.rate_limit_enabled = False
+
     def override_get_db() -> Generator[Session, None, None]:
         yield db_session
 
@@ -35,6 +40,7 @@ def client(db_session: Session) -> Generator[TestClient, None, None]:
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+    settings.rate_limit_enabled = prev_rate_limit
 
 
 def register_and_get_headers(
