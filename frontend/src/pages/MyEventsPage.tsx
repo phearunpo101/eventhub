@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, Copy, Edit3, MapPin, PlusCircle, Trash2, Users } from 'lucide-react';
 import { ConfirmModal } from '../components/ConfirmModal';
@@ -9,14 +9,17 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
 import { eventService } from '../services/eventService';
-import type { EventItem } from '../types';
+import type { EventItem, EventStatus } from '../types';
 import { formatEventDate, formatPrice } from '../utils/formatters';
+
+type StatusTab = 'all' | EventStatus;
 
 export function MyEventsPage() {
   useDocumentTitle('My Events');
   const { user } = useAuth();
   const { showToast } = useToast();
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [statusTab, setStatusTab] = useState<StatusTab>('all');
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [duplicatingId, setDuplicatingId] = useState<number | null>(null);
@@ -70,6 +73,21 @@ export function MyEventsPage() {
     }
   };
 
+  const filteredEvents = useMemo(
+    () => (statusTab === 'all' ? events : events.filter((e) => e.status === statusTab)),
+    [events, statusTab]
+  );
+
+  const tabCounts = useMemo(
+    () => ({
+      all: events.length,
+      published: events.filter((e) => e.status === 'published').length,
+      draft: events.filter((e) => e.status === 'draft').length,
+      cancelled: events.filter((e) => e.status === 'cancelled').length,
+    }),
+    [events]
+  );
+
   if (loading) return <LoadingSpinner label="Loading your events..." />;
 
   return (
@@ -89,9 +107,35 @@ export function MyEventsPage() {
         </Link>
       </div>
 
-      <div className="mt-8 space-y-4">
-        {events.length > 0 ? (
-          events.map((event) => (
+      <div className="mt-6 flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
+        {(['all', 'published', 'draft', 'cancelled'] as const).map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            onClick={() => setStatusTab(tab)}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold capitalize transition ${
+              statusTab === tab
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+            }`}
+          >
+            <span>{tab}</span>
+            <span
+              className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                statusTab === tab
+                  ? 'bg-white/20 text-white'
+                  : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+              }`}
+            >
+              {tabCounts[tab]}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-6 space-y-4">
+        {filteredEvents.length > 0 ? (
+          filteredEvents.map((event) => (
             <div
               key={event.id}
               className="card flex flex-col justify-between gap-5 p-5 lg:flex-row lg:items-center"
