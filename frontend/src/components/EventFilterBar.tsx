@@ -60,6 +60,11 @@ export function EventFilterBar({
             type="search"
             value={filters.search}
             onChange={(e) => onChange({ search: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && filters.search) {
+                onChange({ search: '' });
+              }
+            }}
             placeholder="Search events by title, topic, or description..."
             aria-label="Search events"
             className="input-field pl-10 pr-10"
