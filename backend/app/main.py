@@ -13,6 +13,7 @@ from app.models import (  # noqa: F401
     Booking,
     Event,
     EventAnnouncement,
+    EventQuestion,
     FavoriteEvent,
     Notification,
     PromoCode,
