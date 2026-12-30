@@ -30,6 +30,7 @@ from app.routes import (
     notifications,
     organizer,
     promos,
+    questions,
     reviews,
     uploads,
     users,
@@ -82,6 +83,7 @@ def create_app() -> FastAPI:
     application.include_router(reviews.router)
     application.include_router(promos.router)
     application.include_router(announcements.router)
+    application.include_router(questions.router)
     application.include_router(notifications.router)
     application.include_router(uploads.router)
 
