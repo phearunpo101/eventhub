@@ -53,6 +53,7 @@ All protected routes expect an `Authorization: Bearer <access_token>` header. Ev
 | `GET` | `/organizer/dashboard` | Organizer | Aggregate KPIs (events, bookings, revenue, occupancy, check-in rate, waitlist demand, average rating), category breakdown, and per-event metrics |
 | `GET` | `/organizer/events/{event_id}/attendees` | Organizer (Owner) | List event attendees with quantity, ticket code, check-in timestamp, and optional `status` filter |
 | `POST` | `/organizer/events/{event_id}/attendees/{booking_id}/checkin` | Organizer (Owner) | Toggle attendee check-in status (`checked_in_at`) for a confirmed booking |
+| `POST` | `/organizer/events/{event_id}/checkin-by-code` | Organizer (Owner) | Verify and check in an attendee at the door using their `ticket_code` |
 | `GET` | `/organizers/{organizer_id}` | Public | Public organizer profile with stats, average rating, and published events |
 
 ## Waitlist
@@ -104,3 +105,12 @@ All protected routes expect an `Authorization: Bearer <access_token>` header. Ev
 | `GET` | `/events/{event_id}/announcements` | Public | List organizer announcements for an event (newest first) |
 | `POST` | `/events/{event_id}/announcements` | Organizer (Owner) | Post an event announcement and notify all confirmed attendees |
 | `DELETE` | `/events/{event_id}/announcements/{announcement_id}` | Organizer (Owner) | Delete an event announcement |
+
+## Event Q&A
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/events/{event_id}/questions` | Public | List public event questions and official organizer replies |
+| `POST` | `/events/{event_id}/questions` | Authenticated | Ask a question about an event (notifies the organizer) |
+| `PUT` | `/events/{event_id}/questions/{question_id}/answer` | Organizer (Owner) | Post or edit an official answer (notifies the asker) |
+| `DELETE` | `/events/{event_id}/questions/{question_id}` | Author or Owner | Delete a question |

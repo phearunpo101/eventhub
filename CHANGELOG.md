@@ -2,6 +2,14 @@
 
 All notable changes to **EventHub** are documented in this file.
 
+## [2.3.0] — 2026-12-30
+
+### Added & Improved
+- **Event Q&A Board**: Public event questions (`POST /events/{id}/questions`) with official organizer replies (`PUT /events/{id}/questions/{qid}/answer`) and automatic notifications to organizers and askers.
+- **Door Check-In by Ticket Code**: Fast ticket verification endpoint (`POST /organizer/events/{id}/checkin-by-code`) and quick scan/code bar on `EventAttendeesPage`.
+- **Dashboard & Ticket UX**: Search bookings by event/ticket code on `AttendeeDashboardPage`, status filter tabs with counts on `MyEventsPage`, one-click copy buttons for ticket & promo codes, and `Escape` to clear search in `EventFilterBar`.
+- **Alembic Migration `0008`**: Idempotent migration for `event_questions`.
+
 ## [2.2.0] — 2026-12-28
 
 ### Added & Improved
