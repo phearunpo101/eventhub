@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useState } from 'react';
-import { Ban, Plus, Tag } from 'lucide-react';
+import { Ban, Copy, Plus, Tag } from 'lucide-react';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
 import { promoService } from '../services/promoService';
@@ -120,9 +120,22 @@ export function OrganizerPromoPanel({ eventId }: OrganizerPromoPanelProps) {
               className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm"
             >
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono font-bold text-slate-900 dark:text-white">
-                  {promo.code}
-                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(promo.code);
+                      showToast(`Copied promo code ${promo.code}.`, 'info');
+                    } catch {
+                      showToast('Unable to copy promo code.', 'error');
+                    }
+                  }}
+                  title="Copy promo code"
+                  className="inline-flex items-center gap-1.5 font-mono font-bold text-slate-900 transition hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400"
+                >
+                  <span>{promo.code}</span>
+                  <Copy className="h-3.5 w-3.5 opacity-60" />
+                </button>
                 <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
                   {promo.discount_percent}% off
                 </span>

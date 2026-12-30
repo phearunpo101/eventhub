@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Calendar, CheckCircle2, Clock, MapPin, Printer, Ticket, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Calendar, Check, CheckCircle2, Clock, Copy, MapPin, Printer, Ticket, X } from 'lucide-react';
 import type { BookingItem } from '../types';
 import { formatEventDate, formatEventTime, formatPrice } from '../utils/formatters';
 
@@ -9,6 +9,8 @@ interface TicketModalProps {
 }
 
 export function TicketModal({ booking, onClose }: TicketModalProps) {
+  const [copiedCode, setCopiedCode] = useState(false);
+
   useEffect(() => {
     if (!booking) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -68,7 +70,23 @@ export function TicketModal({ booking, onClose }: TicketModalProps) {
               <CheckCircle2 className="h-4 w-4" />
               Confirmed Admission
             </span>
-            <span className="font-mono">{ticketCode}</span>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(ticketCode);
+                  setCopiedCode(true);
+                  window.setTimeout(() => setCopiedCode(false), 1800);
+                } catch {
+                  // Clipboard unavailable
+                }
+              }}
+              title="Copy ticket code"
+              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-mono transition hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
+            >
+              <span>{ticketCode}</span>
+              {copiedCode ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5 opacity-75" />}
+            </button>
           </div>
 
           <div className="space-y-2.5 text-sm text-slate-600 dark:text-slate-300">
