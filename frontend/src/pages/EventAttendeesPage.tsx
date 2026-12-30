@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Circle, Download, Mail, Search, Users } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Circle, Download, Mail, QrCode, Search, Users } from 'lucide-react';
 import { EmptyState } from '../components/EmptyState';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { OrganizerPromoPanel } from '../components/OrganizerPromoPanel';
@@ -22,6 +22,8 @@ export function EventAttendeesPage() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [togglingId, setTogglingId] = useState<number | null>(null);
+  const [scanCode, setScanCode] = useState('');
+  const [scanning, setScanning] = useState(false);
 
   useDocumentTitle(event ? `${event.title} Attendees` : 'Event Attendees');
 
@@ -97,6 +99,27 @@ export function EventAttendeesPage() {
     }
   };
 
+  const handleCheckInByCode = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!event || !scanCode.trim()) return;
+    setScanning(true);
+    try {
+      const updated = await organizerService.checkInByCode(event.id, scanCode.trim());
+      setAttendees((prev) =>
+        prev.map((item) => (item.booking_id === updated.booking_id ? updated : item))
+      );
+      setScanCode('');
+      showToast(
+        `Verified & checked in ${updated.attendee_name} (${updated.quantity} ${updated.quantity === 1 ? 'seat' : 'seats'}).`,
+        'success'
+      );
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Ticket verification failed.'), 'error');
+    } finally {
+      setScanning(false);
+    }
+  };
+
   const handleExportCsv = () => {
     const headers = ['Booking ID', 'Ticket Code', 'Name', 'Email', 'Quantity', 'Status', 'Checked In', 'Booking Date'];
     const rows = filteredAttendees.map((entry) => [
@@ -159,7 +182,33 @@ export function EventAttendeesPage() {
         </button>
       </div>
 
-      <div className="card mt-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <form
+        onSubmit={handleCheckInByCode}
+        className="card mt-6 flex flex-col gap-3 border-indigo-200/80 bg-indigo-50/40 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/20 sm:flex-row sm:items-center"
+      >
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">
+          <QrCode className="h-4 w-4 shrink-0" />
+          <span>Door Check-In</span>
+        </div>
+        <input
+          type="text"
+          value={scanCode}
+          onChange={(e) => setScanCode(e.target.value.toUpperCase())}
+          placeholder="Enter ticket code (e.g. EH-0001-A1B2C3)"
+          aria-label="Verify and check in by ticket code"
+          className="input-field flex-1 font-mono text-xs uppercase"
+        />
+        <button
+          type="submit"
+          disabled={scanning || !scanCode.trim()}
+          className="btn-primary shrink-0 py-2 text-xs"
+        >
+          <CheckCircle2 className="h-4 w-4" />
+          {scanning ? 'Verifying...' : 'Verify & Check In'}
+        </button>
+      </form>
+
+      <div className="card mt-4 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
