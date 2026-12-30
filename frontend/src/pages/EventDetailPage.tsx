@@ -22,6 +22,7 @@ import {
 import { ConfirmModal } from '../components/ConfirmModal';
 import { EmptyState } from '../components/EmptyState';
 import { EventAnnouncementsSection } from '../components/EventAnnouncementsSection';
+import { EventQuestionsSection } from '../components/EventQuestionsSection';
 import { EventReviewsSection } from '../components/EventReviewsSection';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { RelatedEventsSection } from '../components/RelatedEventsSection';
@@ -429,6 +430,8 @@ export function EventDetailPage() {
           </section>
 
           <EventAnnouncementsSection eventId={event.id} isOwner={isOwner} />
+
+          <EventQuestionsSection eventId={event.id} isOwner={isOwner} />
 
           <EventReviewsSection
             eventId={event.id}
