@@ -39,4 +39,12 @@ export const organizerService = {
     );
     return data;
   },
+
+  async checkInByCode(eventId: number, ticketCode: string): Promise<EventAttendeeEntry> {
+    const { data } = await api.post<EventAttendeeEntry>(
+      `/organizer/events/${eventId}/checkin-by-code`,
+      { ticket_code: ticketCode }
+    );
+    return data;
+  },
 };

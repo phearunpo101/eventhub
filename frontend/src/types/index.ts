@@ -249,3 +249,14 @@ export interface PublicOrganizerProfile {
   average_rating: number | null;
   events: EventItem[];
 }
+
+export interface QuestionItem {
+  id: number;
+  event_id: number;
+  user_id: number;
+  author_name: string;
+  question: string;
+  answer: string | null;
+  answered_at: string | null;
+  created_at: string;
+}
