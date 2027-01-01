@@ -5,13 +5,16 @@ import {
   CalendarDays,
   Download,
   KeyRound,
+  Moon,
   Save,
   Shield,
+  Sun,
   Ticket,
   User as UserIcon,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useTheme } from '../hooks/useTheme';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
 import { authService } from '../services/authService';
@@ -19,6 +22,7 @@ import { authService } from '../services/authService';
 export function ProfilePage() {
   useDocumentTitle('Account Profile');
   const { user, isOrganizer, updateProfile } = useAuth();
+  const { dark, toggleTheme } = useTheme();
   const { showToast } = useToast();
 
   const [name, setName] = useState(user?.name ?? '');
@@ -299,6 +303,19 @@ export function ProfilePage() {
             </button>
           </div>
         </form>
+      </div>
+
+      <div className="card mt-6 flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center sm:p-8">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">Appearance</h2>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            Currently using <strong>{dark ? 'Dark Mode' : 'Light Mode'}</strong>. Switch anytime.
+          </p>
+        </div>
+        <button type="button" onClick={toggleTheme} className="btn-secondary shrink-0">
+          {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          {dark ? 'Switch to Light' : 'Switch to Dark'}
+        </button>
       </div>
 
       <div className="card mt-6 flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center sm:p-8">
