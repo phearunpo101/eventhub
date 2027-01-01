@@ -14,6 +14,7 @@ from app.models import (  # noqa: F401
     Event,
     EventAnnouncement,
     EventQuestion,
+    EventSession,
     FavoriteEvent,
     Notification,
     PromoCode,
