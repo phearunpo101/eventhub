@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   BarChart3,
   CalendarDays,
+  Download,
   KeyRound,
   Save,
   Shield,
@@ -30,6 +31,7 @@ export function ProfilePage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   if (!user) return null;
 
@@ -78,6 +80,25 @@ export function ProfilePage() {
       setPasswordError(getErrorMessage(err, 'Failed to update password.'));
     } finally {
       setPasswordBusy(false);
+    }
+  };
+
+  const handleExportData = async () => {
+    setExporting(true);
+    try {
+      const data = await authService.exportMyData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'eventhub-account-data.json';
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast('Account data exported as JSON.', 'success');
+    } catch (err) {
+      showToast(getErrorMessage(err, 'Failed to export account data.'), 'error');
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -278,6 +299,27 @@ export function ProfilePage() {
             </button>
           </div>
         </form>
+      </div>
+
+      <div className="card mt-6 flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center sm:p-8">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            Privacy &amp; Data Export
+          </h2>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            Download a portable JSON copy of your profile, bookings, reviews, saved events, and
+            notifications.
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={exporting}
+          onClick={handleExportData}
+          className="btn-secondary shrink-0"
+        >
+          <Download className="h-4 w-4" />
+          {exporting ? 'Exporting...' : 'Download JSON'}
+        </button>
       </div>
     </div>
   );
