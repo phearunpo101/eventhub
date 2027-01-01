@@ -194,8 +194,8 @@ export function EventAttendeesPage() {
         <input
           type="text"
           value={scanCode}
-          onChange={(e) => setScanCode(e.target.value.toUpperCase())}
-          placeholder="Enter ticket code (e.g. EH-0001-A1B2C3)"
+          onChange={(e) => setScanCode(e.target.value.toUpperCase().replace(/\s+/g, ''))}
+          placeholder="Paste or scan ticket code (e.g. EH-0001-A1B2C3) and press Enter"
           aria-label="Verify and check in by ticket code"
           className="input-field flex-1 font-mono text-xs uppercase"
         />
