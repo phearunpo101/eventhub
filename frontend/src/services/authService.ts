@@ -64,5 +64,10 @@ export const authService = {
     });
     return data;
   },
+
+  async exportMyData(): Promise<Record<string, unknown>> {
+    const { data } = await api.get<Record<string, unknown>>('/me/export');
+    return data;
+  },
 };
 

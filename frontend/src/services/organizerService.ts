@@ -4,6 +4,7 @@ import type {
   EventAttendeeEntry,
   OrganizerDashboard,
   PublicOrganizerProfile,
+  WaitlistAttendeeEntry,
 } from '../types';
 
 export const organizerService = {
@@ -44,6 +45,13 @@ export const organizerService = {
     const { data } = await api.post<EventAttendeeEntry>(
       `/organizer/events/${eventId}/checkin-by-code`,
       { ticket_code: ticketCode }
+    );
+    return data;
+  },
+
+  async getEventWaitlist(eventId: number): Promise<WaitlistAttendeeEntry[]> {
+    const { data } = await api.get<WaitlistAttendeeEntry[]>(
+      `/organizer/events/${eventId}/waitlist`
     );
     return data;
   },

@@ -260,3 +260,23 @@ export interface QuestionItem {
   answered_at: string | null;
   created_at: string;
 }
+
+export interface EventSessionItem {
+  id: number;
+  event_id: number;
+  title: string;
+  speaker: string | null;
+  description: string | null;
+  start_time: string;
+  end_time: string;
+  sort_order: number;
+}
+
+export interface WaitlistAttendeeEntry {
+  id: number;
+  position: number;
+  user_id: number;
+  attendee_name: string;
+  attendee_email: string;
+  joined_at: string;
+}
