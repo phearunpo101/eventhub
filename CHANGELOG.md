@@ -2,6 +2,14 @@
 
 All notable changes to **EventHub** are documented in this file.
 
+## [2.4.0] — 2027-01-01
+
+### Added & Improved
+- **Event Schedule & Agenda Timeline**: Organizers can build chronological multi-session agendas (`POST /events/{id}/agenda`) with speaker badges and notes, rendered as a timeline on `EventDetailPage`.
+- **Organizer Waitlist Roster**: New `GET /organizer/events/{id}/waitlist` endpoint and `OrganizerWaitlistPanel` on `EventAttendeesPage` showing FIFO queue positions.
+- **Self-Service Account Data Export**: `GET /me/export` JSON export and "Privacy & Data Export" + "Appearance" cards on `ProfilePage`.
+- **Alembic Migration `0009`**: Idempotent migration for `event_sessions`.
+
 ## [2.3.0] — 2026-12-30
 
 ### Added & Improved

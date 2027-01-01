@@ -22,6 +22,7 @@ All protected routes expect an `Authorization: Bearer <access_token>` header. Ev
 | `GET` | `/me` | Authenticated | Return current user's profile |
 | `PUT` | `/me` | Authenticated | Update current user's name or email |
 | `PUT` | `/me/password` | Authenticated | Update current user's password (requires current password) |
+| `GET` | `/me/export` | Authenticated | Export user's profile, bookings, reviews, saved events, and notifications as JSON |
 
 ## Events
 
@@ -54,6 +55,7 @@ All protected routes expect an `Authorization: Bearer <access_token>` header. Ev
 | `GET` | `/organizer/events/{event_id}/attendees` | Organizer (Owner) | List event attendees with quantity, ticket code, check-in timestamp, and optional `status` filter |
 | `POST` | `/organizer/events/{event_id}/attendees/{booking_id}/checkin` | Organizer (Owner) | Toggle attendee check-in status (`checked_in_at`) for a confirmed booking |
 | `POST` | `/organizer/events/{event_id}/checkin-by-code` | Organizer (Owner) | Verify and check in an attendee at the door using their `ticket_code` |
+| `GET` | `/organizer/events/{event_id}/waitlist` | Organizer (Owner) | List FIFO waitlist queue entries for a sold-out event |
 | `GET` | `/organizers/{organizer_id}` | Public | Public organizer profile with stats, average rating, and published events |
 
 ## Waitlist
@@ -114,3 +116,11 @@ All protected routes expect an `Authorization: Bearer <access_token>` header. Ev
 | `POST` | `/events/{event_id}/questions` | Authenticated | Ask a question about an event (notifies the organizer) |
 | `PUT` | `/events/{event_id}/questions/{question_id}/answer` | Organizer (Owner) | Post or edit an official answer (notifies the asker) |
 | `DELETE` | `/events/{event_id}/questions/{question_id}` | Author or Owner | Delete a question |
+
+## Event Schedule & Agenda
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/events/{event_id}/agenda` | Public | List chronological agenda sessions for an event |
+| `POST` | `/events/{event_id}/agenda` | Organizer (Owner) | Add a session slot (title, speaker, start/end time, notes) |
+| `DELETE` | `/events/{event_id}/agenda/{session_id}` | Organizer (Owner) | Remove an agenda session |
