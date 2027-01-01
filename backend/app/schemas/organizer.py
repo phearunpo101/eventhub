@@ -72,3 +72,12 @@ class PublicOrganizerProfile(BaseModel):
 
 class CheckInByCodeRequest(BaseModel):
     ticket_code: str = Field(..., min_length=4, max_length=32)
+
+
+class WaitlistAttendeeEntry(BaseModel):
+    id: int
+    position: int
+    user_id: int
+    attendee_name: str
+    attendee_email: str
+    joined_at: datetime

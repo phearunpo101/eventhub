@@ -10,6 +10,7 @@ from app.schemas.organizer import (
     EventAttendeeEntry,
     OrganizerDashboardResponse,
     PublicOrganizerProfile,
+    WaitlistAttendeeEntry,
 )
 from app.services import organizer_service
 
@@ -82,3 +83,12 @@ def checkin_by_code(
         ticket_code=payload.ticket_code,
         organizer=organizer,
     )
+
+
+@router.get("/events/{event_id}/waitlist", response_model=list[WaitlistAttendeeEntry])
+def get_event_waitlist(
+    event_id: int,
+    organizer: User = Depends(require_organizer),
+    db: Session = Depends(get_db),
+) -> list[WaitlistAttendeeEntry]:
+    return organizer_service.list_event_waitlist(db, event_id, organizer)

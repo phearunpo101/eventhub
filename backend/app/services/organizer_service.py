@@ -16,6 +16,7 @@ from app.schemas.organizer import (
     OrganizerDashboardResponse,
     OrganizerEventMetrics,
     PublicOrganizerProfile,
+    WaitlistAttendeeEntry,
 )
 from app.services.event_service import (
     _confirmed_booking_counts,
@@ -312,6 +313,38 @@ def checkin_by_ticket_code(
     db.commit()
     db.refresh(booking)
     return _serialize_attendee_entry(booking)
+
+
+def list_event_waitlist(
+    db: Session,
+    event_id: int,
+    organizer: User,
+) -> list[WaitlistAttendeeEntry]:
+    event = get_event_or_404(db, event_id)
+    if event.organizer_id != organizer.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not authorized to view the waitlist for this event.",
+        )
+
+    entries = db.scalars(
+        select(WaitlistEntry)
+        .options(joinedload(WaitlistEntry.user))
+        .where(WaitlistEntry.event_id == event.id)
+        .order_by(WaitlistEntry.created_at.asc(), WaitlistEntry.id.asc())
+    ).all()
+
+    return [
+        WaitlistAttendeeEntry(
+            id=entry.id,
+            position=idx + 1,
+            user_id=entry.user_id,
+            attendee_name=entry.user.name if entry.user else "Unknown",
+            attendee_email=entry.user.email if entry.user else "",
+            joined_at=entry.created_at,
+        )
+        for idx, entry in enumerate(entries)
+    ]
 
 
 def get_public_organizer_profile(db: Session, organizer_id: int) -> PublicOrganizerProfile:
