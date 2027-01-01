@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { EmptyState } from '../components/EmptyState';
+import { EventAgendaSection } from '../components/EventAgendaSection';
 import { EventAnnouncementsSection } from '../components/EventAnnouncementsSection';
 import { EventQuestionsSection } from '../components/EventQuestionsSection';
 import { EventReviewsSection } from '../components/EventReviewsSection';
@@ -428,6 +429,8 @@ export function EventDetailPage() {
               {event.description}
             </p>
           </section>
+
+          <EventAgendaSection eventId={event.id} isOwner={isOwner} />
 
           <EventAnnouncementsSection eventId={event.id} isOwner={isOwner} />
 
