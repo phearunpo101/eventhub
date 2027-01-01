@@ -1,3 +1,6 @@
+from datetime import datetime, timezone
+from typing import Any
+
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -10,6 +13,10 @@ from app.authentication.security import (
     verify_password,
 )
 from app.config import get_settings
+from app.models.booking import Booking
+from app.models.favorite import FavoriteEvent
+from app.models.notification import Notification
+from app.models.review import Review
 from app.models.user import User
 from app.schemas.user import (
     AuthResponse,
@@ -137,4 +144,73 @@ def confirm_password_reset(db: Session, payload: PasswordResetConfirm) -> dict[s
     db.add(user)
     db.commit()
     return {"message": "Password has been reset successfully. You may now log in."}
+
+
+def export_user_data(db: Session, current_user: User) -> dict[str, Any]:
+    bookings = db.scalars(
+        select(Booking)
+        .where(Booking.user_id == current_user.id)
+        .order_by(Booking.booking_date.desc())
+    ).all()
+    reviews = db.scalars(
+        select(Review)
+        .where(Review.user_id == current_user.id)
+        .order_by(Review.created_at.desc())
+    ).all()
+    favorite_ids = list(
+        db.scalars(
+            select(FavoriteEvent.event_id).where(FavoriteEvent.user_id == current_user.id)
+        ).all()
+    )
+    notifications = db.scalars(
+        select(Notification)
+        .where(Notification.user_id == current_user.id)
+        .order_by(Notification.created_at.desc())
+    ).all()
+
+    return {
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "profile": {
+            "id": current_user.id,
+            "name": current_user.name,
+            "email": current_user.email,
+            "role": current_user.role.value,
+            "created_at": current_user.created_at.isoformat(),
+        },
+        "bookings": [
+            {
+                "id": b.id,
+                "event_id": b.event_id,
+                "quantity": b.quantity,
+                "ticket_code": b.ticket_code,
+                "promo_code_used": b.promo_code_used,
+                "total_paid": str(b.total_paid),
+                "status": b.status.value,
+                "booking_date": b.booking_date.isoformat(),
+                "checked_in_at": b.checked_in_at.isoformat() if b.checked_in_at else None,
+            }
+            for b in bookings
+        ],
+        "reviews": [
+            {
+                "id": r.id,
+                "event_id": r.event_id,
+                "rating": r.rating,
+                "comment": r.comment,
+                "created_at": r.created_at.isoformat(),
+            }
+            for r in reviews
+        ],
+        "favorite_event_ids": favorite_ids,
+        "notifications": [
+            {
+                "id": n.id,
+                "title": n.title,
+                "message": n.message,
+                "is_read": n.is_read,
+                "created_at": n.created_at.isoformat(),
+            }
+            for n in notifications
+        ],
+    }
 

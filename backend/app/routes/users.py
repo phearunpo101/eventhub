@@ -1,3 +1,5 @@
+from typing import Any
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
@@ -33,4 +35,12 @@ def change_current_user_password(
 ) -> dict[str, str]:
     auth_service.change_password(db, current_user, payload)
     return {"message": "Password updated successfully."}
+
+
+@router.get("/me/export")
+def export_current_user_data(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    return auth_service.export_user_data(db, current_user)
 
