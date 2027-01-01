@@ -4,6 +4,7 @@ import { ArrowLeft, CheckCircle2, Circle, Download, Mail, QrCode, Search, Users 
 import { EmptyState } from '../components/EmptyState';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { OrganizerPromoPanel } from '../components/OrganizerPromoPanel';
+import { OrganizerWaitlistPanel } from '../components/OrganizerWaitlistPanel';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
@@ -334,6 +335,7 @@ export function EventAttendeesPage() {
         )}
       </div>
 
+      {event && <OrganizerWaitlistPanel eventId={event.id} />}
       {event && <OrganizerPromoPanel eventId={event.id} />}
     </div>
   );
